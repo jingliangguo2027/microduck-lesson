@@ -6,20 +6,25 @@ import { theme } from "./theme.js";
 import { useGame } from "./store.js";
 
 // Entry points:
-//   (default)       the map of the three stations, and stations 1 and 2 (src/stages)
-//   ?stage=walk     station 3, the walking lesson ("小鸭子闯关", src/lesson);
-//                   ?s=0..3 (its debug start) opens it too
+//   (default)       the walking lesson ("小鸭子闯关", src/lesson); ?s=0..3 is its
+//                   debug start
 //   ?sandbox=1      the original Microduck simulator, untouched (for A/B debugging)
 //   ?observe=1      every trained policy, to look at (internal tool)
 //   ?lab=1          prototypes of the lessons to come, to choose from (src/lab)
 //   ?soundboard=1   standalone audio A/B experiment page
+//
+// The map of the three stations and stations 1 and 2 (src/stages) are hidden
+// until they are ready: every address of theirs opens the walking lesson. To
+// work on them: VITE_STATIONS=1 npm run dev. Then the map is the default page,
+// and the walking lesson is at ?stage=walk.
+const STATIONS_ON = import.meta.env.VITE_STATIONS === "1";
 const params = new URLSearchParams(location.search);
 const entry = params.get("soundboard") === "1" ? "soundboard"
   : params.get("sandbox") === "1" ? "sandbox"
   : params.get("observe") === "1" ? "observe"
   : params.has("lab") ? "lab"
-  : params.get("stage") === "walk" || params.has("s") ? "lesson"
-  : "stages";
+  : STATIONS_ON && params.get("stage") !== "walk" && !params.has("s") ? "stages"
+  : "lesson";
 
 // Latched BEFORE the game core boots: game.js reads it once at boot.
 const light = entry === "lesson" || entry === "observe" || entry === "lab" || entry === "stages";

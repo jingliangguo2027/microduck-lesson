@@ -1,5 +1,6 @@
 // The way through the three stations: the map, and the first two of them (the
 // third, walking, is the lesson in src/lesson; it opens as a page of its own).
+// Hidden for now: opens only with VITE_STATIONS=1 (see main.jsx).
 //   /                          the map
 //   ?stage=maze | ball         a station   (&level=1..3 starts at a level)
 //   ?stage=walk                the walking lesson (main.jsx)
