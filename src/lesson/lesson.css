@@ -1,0 +1,987 @@
+/* 小鸭子闯关 - lesson look. The lesson is a warm paper sheet that covers the
+   window; when it sends the student to the sim it slides away and leaves a
+   small paper task card beside the dark 3D stage.
+   Tokens come from the spec: paper #FFF8EC, orange #FF7A2F, ink #2B2B33,
+   green #2F9E5F, 16px radii, nothing under 16px in the panel.
+   State is never colour-only: selected / tried / correct all carry an icon,
+   a label or a border-style change as well. */
+
+.lesson {
+  --paper: #fff8ec;
+  --card: #ffffff;
+  --line: #efdfc4;
+  --line-strong: #d9c39c;
+  --orange: #ff7a2f;
+  --orange-deep: #d9571a;
+  --orange-soft: #ffe7d6;
+  --ink: #2b2b33;
+  --ink-soft: #6a6672;
+  --green: #2f9e5f;
+  --green-deep: #217a47;
+  --green-soft: #dff3e6;
+  --red: #c8463c;
+  --red-soft: #fbe4e1;
+  --grey: #a7a2ab;
+  --grey-soft: #efece8;
+  --stage: #08080c;
+  --r: 16px;
+  --panel-w: 380px;
+
+  --gap: 20px; /* breathing room around the floating card */
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--stage);
+  color: var(--ink);
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* :where() keeps this reset at the specificity of a bare `button`: written
+   as `.lesson button` it outranked every single-class rule below, and
+   .bigbtn / .bubble / .toolbtn silently lost their own font-size and weight. */
+:where(.lesson) button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lesson button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.lesson ol, .lesson ul { list-style: none; }
+/* The lesson never scrolls as a document (its pages scroll inside the
+   sheet), so a downward drag on the top bar or a button would reach the
+   browser instead: on a tablet or phone that is "pull to reload", and a
+   reload starts the lesson over. The sandbox (no .lesson) is left alone. */
+html:has(.lesson) { overscroll-behavior: none; }
+
+/* ── Stage ──────────────────────────────────────────────────────────────
+   The 3D scene runs full-bleed under everything (one continuous world);
+   .stage is just the free area beside the card where the HUD sits, and
+   the camera is shifted so the duck stands in its centre. */
+.lesson canvas { display: block; touch-action: none; }
+.backdrop { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.backdrop.is-solid { background: var(--stage); }
+.simui {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  pointer-events: none;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.stage-top {
+  position: absolute;
+  inset: 0 0 auto 0;
+  padding: 18px 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Duck name chip */
+.duckchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.96);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 17px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  animation: drop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.duckchip-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.duckchip.is-warn .duckchip-dot { background: var(--orange); border-radius: 3px; transform: rotate(45deg); }
+.duckchip.is-busy .duckchip-dot { background: var(--grey); animation: blink 0.8s steps(2) infinite; }
+
+/* Bottom controls */
+.stage-bottom {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 0 20px 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+  z-index: 3;
+}
+.stage-bottom > * { pointer-events: auto; }
+.stage-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.keyhint {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: right;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* D-pad */
+.pad {
+  --k: 68px;
+  display: grid;
+  grid-template-columns: repeat(3, var(--k));
+  grid-template-rows: repeat(3, var(--k));
+  gap: 6px;
+  padding: 10px;
+  border-radius: 28px;
+  background: rgba(20, 20, 28, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+  transition: opacity 0.2s;
+}
+.pad-key {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border-radius: 16px;
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 5px 0 #b9a47e;
+  transform: translateY(-5px);
+  transition: transform 0.06s, box-shadow 0.06s, background-color 0.06s;
+  touch-action: none !important;
+}
+.pad-text { font-size: 16px; font-weight: 700; line-height: 1.1; }
+.pad-key.is-held {
+  background: var(--orange) !important;
+  box-shadow: 0 0 0 #b9a47e, 0 0 0 3px #fff inset;
+  transform: translateY(0);
+}
+.pad-fwd { grid-area: 1 / 2; }
+.pad-turnl { grid-area: 2 / 1; }
+.pad-turnr { grid-area: 2 / 3; }
+.pad-back { grid-area: 3 / 2; }
+.pad-hub {
+  grid-area: 2 / 2;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+}
+.pad.is-locked .pad-key {
+  background: #55535c !important;
+  color: #a9a6b0 !important;
+  box-shadow: 0 5px 0 #33323a;
+  cursor: not-allowed;
+}
+
+/* Reset / mute */
+.stagebtns { display: flex; gap: 10px; }
+.stagebtn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 18px 0 14px;
+  border-radius: 16px;
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  font-weight: 700;
+  font-size: 17px;
+  white-space: nowrap;
+  box-shadow: 0 5px 0 #b9a47e;
+  transform: translateY(-5px);
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+.stagebtn:active { transform: translateY(0); box-shadow: 0 0 0 #b9a47e; }
+.stagebtn-ico { display: grid; place-items: center; }
+.stagebtn-ico[data-spin] { animation: spin-once 0.5s ease-out; }
+.stagebtn.is-wanted {
+  background: var(--orange) !important;
+  box-shadow: 0 5px 0 var(--orange-deep);
+  animation: wanted 1.2s ease-in-out infinite;
+}
+
+/* Veils (a duck that would not load) */
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: fade-in 0.3s both;
+}
+
+.veil-card {
+  width: min(420px, 100%);
+  padding: 22px 24px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+}
+.veil-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 14px;
+}
+.veil-note { margin-top: 12px; font-size: 16px; color: var(--ink-soft); }
+.veil-btn {
+  margin-top: 16px;
+  padding: 12px 34px;
+  border-radius: 14px;
+  background: var(--orange) !important;
+  font-weight: 800;
+  font-size: 19px;
+  box-shadow: 0 5px 0 var(--orange-deep);
+}
+.veil-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--orange-deep); }
+
+/* ── Lesson sheet (the main line): covers the window, slides away when the
+   lesson sends the student to the sim ───────────────────────────────── */
+.sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(1200px 520px at 50% -10%, #fffdf7, rgba(255, 253, 247, 0) 70%),
+    var(--paper);
+  transition: transform 0.42s cubic-bezier(0.3, 0.9, 0.3, 1), visibility 0s;
+}
+.sheet.is-away {
+  transform: translateY(101%);
+  visibility: hidden;
+  transition: transform 0.36s cubic-bezier(0.6, 0, 0.8, 0.4), visibility 0s 0.36s;
+}
+.sheet-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px 8px;
+}
+
+/* Stars: one per round won */
+.stars { display: inline-flex; align-items: center; gap: 4px; }
+.star { position: relative; display: grid; place-items: center; }
+.star svg { display: block; overflow: visible; }
+.star path {
+  fill: var(--card);
+  stroke: var(--line-strong);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.star.is-on path { fill: #ffc93c; stroke: var(--ink); }
+.star.is-on { animation: star-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+/* A round has just been won: the stars from before sit there, the new one is
+   an empty outline for a beat, then it lights up. */
+.stars.is-fresh .star.is-on { animation: none; }
+.stars.is-fresh .star.is-last { animation: star-win 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) 0.6s both; }
+.stars.is-fresh .star.is-last path { animation: star-fill 0.01s linear 0.6s both; }
+.stars.is-fresh .star.is-last::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 3px solid #ffc93c;
+  opacity: 0;
+  animation: star-ring 0.7s ease-out 0.72s both;
+}
+.sheet-tools { display: flex; gap: 10px; }
+.toolbtn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 16px 0 12px;
+  border-radius: 14px;
+  background: var(--card) !important;
+  border: 2px solid var(--line-strong) !important;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.toolbtn:active { background: var(--orange-soft) !important; }
+
+.sheet-main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  padding: 8px 24px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+.page-anim {
+  width: min(860px, 100%);
+  margin: auto; /* centred, and still scrollable when taller than the window */
+  animation: panel-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.page { position: relative; }
+.kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.kicker-meta { font-size: 16px; font-weight: 700; color: var(--ink-soft); }
+.page-main { display: block; }
+.page.has-art .page-main {
+  display: grid;
+  grid-template-columns: minmax(180px, 280px) 1fr;
+  gap: 40px;
+  align-items: center;
+}
+.page-art .imgslot { border-radius: 24px; animation: art-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.06s both; }
+.page-title {
+  margin-top: 12px;
+  font-size: 40px;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.tone-good .page-title { color: var(--green-deep); }
+.page-sub { margin-top: 10px; font-size: 21px; line-height: 1.55; color: var(--ink-soft); }
+.page-body { margin-top: 18px; position: relative; }
+.page-foot {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+/* The one button of a page is always in reach: on a window too short for the
+   page, its footer stays at the bottom edge and the page scrolls under it. */
+.page-foot:has(.bigbtn) {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 0;
+  padding: 30px 0 10px;
+  background: linear-gradient(to bottom, rgba(255, 248, 236, 0), var(--paper) 24px);
+}
+.page-foot:has(.bigbtn)::after { /* ...and does not come out again below it */
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 24px;
+  background: var(--paper);
+}
+.page-foot .bigbtn { width: min(440px, 100%); }
+.section-count {
+  margin-left: auto;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 2px solid var(--line-strong);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Load failure covers everything */
+.failcover {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--stage);
+}
+.failcover .veil-note { color: rgba(255, 255, 255, 0.7); font-size: 18px; }
+
+/* ── Task card beside the sim (floats over the scene, hugs its content, grows upward
+   so the primary button never moves) ─────────────────────────────────── */
+.panel {
+  position: relative;
+  flex: none;
+  align-self: flex-end;
+  margin: var(--gap) var(--gap) var(--gap) 0;
+  width: var(--panel-w);
+  max-height: calc(100% - var(--gap) * 2);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-radius: 28px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1.5px rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  z-index: 5;
+}
+.panel-anim {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  animation: panel-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.panel-inner { display: flex; flex-direction: column; min-height: 0; }
+
+.panel-head { padding: 20px 24px 12px; flex: none; }
+.badge {
+  display: inline-block;
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  border: 2px solid var(--orange);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.tone-good .badge { background: var(--green-soft); border-color: var(--green); color: var(--green-deep); }
+.tone-warn .badge { background: #fff; border-style: dashed; }
+.panel-title {
+  margin-top: 10px;
+  font-size: 30px;
+  line-height: 1.25;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.tone-good .panel-title { color: var(--green-deep); }
+.panel-sub { margin-top: 6px; font-size: 18px; color: var(--ink-soft); }
+
+.panel-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 24px 12px;
+  position: relative;
+}
+.panel-foot {
+  flex: none;
+  padding: 14px 24px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, rgba(255, 248, 236, 0), var(--paper) 22%);
+  border-top: 2px solid var(--line);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 10px;
+  font-size: 19px;
+  font-weight: 800;
+}
+.note { margin-top: 18px; font-size: 17px; color: var(--ink-soft); }
+
+/* Big primary button */
+.bigbtn {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 20px;
+  border-radius: 18px;
+  background: var(--orange) !important;
+  color: var(--ink) !important;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 7px 0 var(--orange-deep);
+  transform: translateY(-3px);
+  transition: transform 0.07s, box-shadow 0.07s, filter 0.15s;
+}
+@media (hover: hover) { .bigbtn:hover { filter: brightness(1.05); } }
+.bigbtn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--orange-deep); }
+.bigbtn.is-pulse { animation: pulse 1.5s ease-in-out infinite; }
+.bigbtn.is-blocked {
+  background: var(--grey-soft) !important;
+  color: var(--ink-soft) !important;
+  box-shadow: 0 7px 0 #cfc8bd;
+  border: 2.5px dashed var(--grey);
+  font-size: 20px;
+}
+/* Waiting for something to load: the button fills up from the left. */
+.bigbtn { overflow: hidden; }
+.bigbtn-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 122, 47, 0.3);
+  transform-origin: left;
+  transition: transform 0.3s ease-out;
+  pointer-events: none;
+}
+.bigbtn-label, .bigbtn > svg { position: relative; }
+.is-shake { animation: shake 0.36s both !important; }
+
+/* Image slots */
+.imgslot {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.imgslot img { width: 100%; height: 100%; object-fit: contain; display: block; opacity: 0; transition: opacity 0.2s; }
+.imgslot.is-loaded img { opacity: 1; }
+.imgslot.is-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  background: transparent;
+  border: 2.5px dashed var(--line-strong);
+  color: var(--ink-soft);
+}
+.imgslot-words { font-size: 26px; font-weight: 900; line-height: 1.3; color: var(--ink); text-align: center; }
+.imgslot-label { font-size: 16px; font-weight: 700; }
+.imgslot-file {
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere; /* breaks at the hyphens first */
+  text-align: center;
+}
+.imgslot-caption { /* stands in for the picture while it loads */
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Confetti: over the whole sheet, each piece in its own lane */
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.confetti i {
+  position: absolute;
+  top: -28px;
+  opacity: 0;
+  animation: confetti cubic-bezier(0.3, 0.15, 0.65, 1) both;
+}
+
+.panel-head .kicker-meta {
+  padding: 1px 10px;
+  border-radius: 999px;
+  border: 2px dashed var(--line-strong);
+}
+.panel-why { font-size: 19px; font-weight: 700; line-height: 1.5; }
+
+/* The nine cards of the report page */
+.album { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 12px; }
+.album-card { display: block !important; container-type: inline-size; border-radius: 12px; transition: translate 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.album-card .pcard { --w: 100cqw; box-shadow: 0 5px 14px rgba(60, 35, 5, 0.18); }
+.album-card.is-locked .pcard { box-shadow: none; opacity: 0.72; }
+.album-card .pcard-skill { display: none; } /* too small to read here */
+.album-card .pcard-name { font-size: max(16px, 1.24em); }
+.album-card .pcard-art { padding-top: 0.4em; }
+.album-card .pcard.is-locked .pcard-name { font-size: 0; }
+.album-card .pcard.is-locked .pcard-name::after { content: "？？？"; font-size: 16px; }
+@media (hover: hover) { .album-card:hover { translate: 0 -8px; } .album-card.is-locked:hover .pcard { opacity: 1; } }
+.note.is-flush { margin-top: -4px; margin-bottom: 12px; }
+
+dialog.peek {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: min(620px, calc(100vw - 24px));
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  background: none;
+  color: inherit;
+}
+dialog.peek::backdrop { background: rgba(43, 36, 24, 0.55); animation: fade-in 0.2s both; }
+.peek-card {
+  position: relative;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 24px 18px;
+  border-radius: 28px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.3);
+  animation: peek-in 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.peek-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid !important;
+  place-items: center;
+  background: var(--card);
+  border: 2px solid var(--line-strong);
+}
+.peek-x:active { background: var(--orange-soft); }
+.peek-ask { margin-top: 8px; padding-right: 44px; font-size: 22px; font-weight: 900; line-height: 1.3; }
+.peek-pair {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.peek-side figcaption {
+  margin-bottom: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.peek-side .imgslot { position: relative; border-radius: 18px; box-shadow: 0 0 0 3px var(--line-strong); }
+.peek-arrow {
+  margin-top: 30px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--orange);
+}
+.peek-side.is-duck { display: flex; flex-direction: column; align-items: center; }
+.peek-side.is-duck .pcard { --w: 190px; box-shadow: 0 8px 22px rgba(60, 35, 5, 0.22); }
+.peek-why { margin-top: 14px; font-size: 19px; font-weight: 700; line-height: 1.5; text-align: center; text-wrap: balance; animation: rise 0.35s 0.1s both; }
+.peek-foot { margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.peek-foot .bigbtn { width: min(360px, 100%); }
+
+/* ── Report (the last page) ─────────────────────────────────────────── */
+.page-anim:has(.report) { width: min(1140px, 100%); }
+.report-head { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 24px; align-items: center; }
+.report-head .page-title { margin-top: 8px; font-size: 36px; }
+.report-head .page-sub { margin-top: 6px; font-size: 20px; font-weight: 700; color: var(--ink); }
+.report .section-title { margin-top: 18px; }
+/* 4 portraits in a row, an arrow between each two, and under each arrow the
+   three rules that took the duck from one to the next. */
+.journey {
+  --p: 100px; /* portrait */
+  display: grid;
+  grid-template-columns: var(--p) 1fr var(--p) 1fr var(--p) 1fr var(--p);
+  gap: 8px 10px;
+  align-items: start;
+}
+.journey-step { display: contents; }
+.journey-duck {
+  grid-row: 1;
+  grid-column: var(--col);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  animation: rise 0.4s both;
+  animation-delay: calc(var(--k) * 0.16s);
+}
+.journey-duck .imgslot { border-radius: 20px; box-shadow: 0 0 0 3px var(--ink); }
+.journey-name { font-size: 16px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+/* A name is wider than its portrait: the two at the ends grow inwards, so
+   the row keeps the page's left and right edges. */
+.journey-duck:first-child { align-items: flex-start; }
+.journey-duck:last-child { align-items: flex-end; }
+.journey-arrow {
+  grid-row: 1;
+  grid-column: var(--col);
+  position: relative;
+  height: var(--p);
+  display: grid;
+  place-items: center;
+  animation: fade-in 0.4s both;
+  animation-delay: calc(var(--k) * 0.16s + 0.1s);
+}
+.journey-arrow::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto 0;
+  border-top: 3px dashed var(--line-strong);
+}
+.journey-arrow svg {
+  position: relative;
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+.journey-rules { /* wider than its arrow: it reaches under half of each portrait */
+  grid-row: 2;
+  grid-column: var(--col);
+  position: relative;
+  margin: 0 calc(var(--p) * -0.5 + 6px);
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 2px solid var(--green);
+  animation: rise 0.4s both;
+  animation-delay: calc(var(--k) * 0.16s + 0.2s);
+}
+.journey-rules::before { /* the tail that ties the card to its arrow */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: var(--card);
+  border: 2px solid var(--green);
+  border-right: 0;
+  border-bottom: 0;
+}
+.journey-rules li { display: flex; align-items: flex-start; gap: 6px; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.journey-rules svg { flex: none; margin-top: 3px; color: var(--green); }
+.report .page-foot:has(.bigbtn) { margin-inline: -16px; padding-top: 22px; }
+.page-foot.has-nextup { flex-direction: row; gap: 18px; }
+.page-foot.has-nextup .bigbtn { flex: none; width: 260px; }
+.nextup { flex: 1; min-width: 0; display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 6px 14px 6px 6px; border-radius: 22px; background: #fff; box-shadow: 0 1px 2px rgba(92, 64, 20, 0.07), 0 8px 22px rgba(92, 64, 20, 0.07); }
+.nextup .imgslot { border-radius: 15px; }
+.nextup h2 { font-size: 21px; font-weight: 900; line-height: 1.3; }
+.nextup p { font-size: 17px; line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
+.nextup-go { display: inline-flex !important; align-items: center; gap: 7px; min-height: 48px; padding: 0 18px 0 22px !important; border-radius: 999px; background: var(--orange-soft) !important; font-size: 18px !important; font-weight: 800; white-space: nowrap; }
+.nextup-go:hover { background: #ffd6ba !important; }
+
+/* ── Narrow layout: stage on top, panel below ───────────────────────── */
+@media (max-width: 899px), (max-height: 520px) {
+  .simui { flex-direction: column; }
+  .panel {
+    align-self: stretch;
+    margin: 0;
+    width: auto;
+    max-height: 56%; /* the duck keeps at least the rest */
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
+  }
+  .panel-head { padding: 16px 18px 8px; }
+  .panel-title { font-size: 25px; margin-top: 6px; }
+  .panel-sub { font-size: 17px; }
+  .panel-body { padding: 4px 18px 14px; }
+  .panel-foot { padding: 10px 18px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .bigbtn { min-height: 58px; font-size: 21px; }
+  .stage-top { padding: 10px 10px 0; gap: 8px; }
+  /* The short stage has no room above the duck's head: the panel title
+     already names the duck, so only the "something is off" chips stay. */
+  .duckchip.is-normal { display: none; }
+  .duckchip { font-size: 16px; padding: 4px 14px 4px 10px; }
+  .stage-bottom { padding: 0 10px 10px; gap: 8px; }
+  .pad { --k: 46px; gap: 4px; padding: 6px; border-radius: 20px; }
+  .pad-key { border-radius: 13px; }
+  .pad-key svg { width: 24px; height: 24px; }
+  .pad-text { display: none; }
+  .keyhint { display: none; }
+  .stagebtns { flex-direction: column; align-items: stretch; gap: 12px; }
+  .stagebtn { height: 46px; padding: 0 14px 0 10px; font-size: 16px; }
+  .veil-card { padding: 16px 18px; }
+  .veil-title { font-size: 21px; margin-bottom: 10px; }
+  .sheet-top { padding: 10px 14px 4px; gap: 10px; }
+  .sheet-tools { gap: 8px; }
+  .toolbtn { height: 42px; padding: 0 12px 0 8px; font-size: 16px; }
+  .toolbtn.is-mute { padding: 0 9px; }
+  .toolbtn.is-mute .btn-label { display: none; }
+  .sheet-main { padding: 6px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .page.has-art .page-main { grid-template-columns: 1fr; gap: 14px; }
+  .page-art .imgslot { width: min(46vw, 180px); margin: 0 auto; }
+  .page-title { font-size: 29px; }
+  .page-sub { font-size: 18px; }
+  .page-foot { margin-top: 20px; }
+  .page-foot:has(.bigbtn) { padding-top: 22px; }
+  .peek-card { padding: 18px 16px 14px; border-radius: 24px; }
+  .peek-ask { font-size: 20px; }
+  .report-head { grid-template-columns: 92px minmax(0, 1fr); gap: 14px; }
+  .report-head .page-art .imgslot { width: 100%; }
+  .report-head .page-title { font-size: 26px; }
+  .report-head .page-sub { font-size: 17px; }
+  /* The journey turns into a list: portrait, its three rules, next portrait. */
+  .journey { --p: 64px; grid-template-columns: 1fr; gap: 10px; }
+  .journey-duck,
+  .journey-duck:first-child,
+  .journey-duck:last-child { grid-row: auto; grid-column: 1; flex-direction: row; align-items: center; gap: 12px; text-align: left; }
+  .journey-duck .imgslot { flex: none; width: var(--p); border-radius: 16px; }
+  .journey-name { font-size: 18px; }
+  .journey-arrow { display: none; }
+  .journey-rules { grid-row: auto; grid-column: 1; margin: 0 0 0 30px; }
+  .journey-rules::before { left: 22px; }
+  .album { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 12px; }
+}
+/* Phones: one picture above the other (side by side, the rule written inside
+   it gets too small), both on screen at once where the height allows. No room
+   is kept for a reply that has not come yet: the bubbles need it. */
+@media (max-width: 599px) {
+  .album { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* ── Narrow AND lying on its side (a phone turned over, a small tablet):
+   there is the width for "sim beside the lesson" and not the height for
+   "sim above the lesson". The narrow layout's small type, in the wide
+   layout's columns. ──────────────────────────────────────────────────── */
+@media (min-width: 560px) and (max-width: 899px) and (orientation: landscape),
+  (min-width: 560px) and (max-height: 520px) {
+  /* meeting the duck: its card on the left, the lesson on the right */
+  /* trying it: the task card beside the duck again, not under it */
+  .simui { flex-direction: row; }
+  .panel {
+    align-self: flex-end;
+    margin: 8px 8px 8px 0;
+    width: min(46%, 400px);
+    max-height: calc(100% - 16px);
+    border-radius: 22px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1.5px rgba(255, 255, 255, 0.08);
+  }
+  .page.has-art .page-main { grid-template-columns: minmax(110px, 180px) minmax(0, 1fr); gap: 20px; }
+  .page-art .imgslot { width: 100%; margin: 0; }
+}
+/* ── ...and a third of the usual height (the phone): everything tightens,
+   and pages that are mostly reading simply scroll. The narrow block above
+   covers every window up to 520 px tall, whatever its width. ──────────── */
+@media (min-width: 560px) and (max-height: 520px) {
+  .sheet-top { padding: 6px 12px 2px; }
+  .sheet-main { padding: 2px 16px 8px; }
+  .bigbtn { min-height: 50px; font-size: 20px; }
+  .page-foot:has(.bigbtn) { padding: 12px 0 6px; }
+  .page-title { margin-top: 6px; font-size: 25px; }
+  .page-sub { margin-top: 4px; }
+  .page-body { margin-top: 10px; }
+  .page.has-art .page-main { align-items: start; } /* the page scrolls: the picture stays by the title */
+  .page-foot:has(.bigbtn.is-blocked) { position: static; }
+  .panel-head { padding: 12px 16px 6px; }
+  .panel-title { margin-top: 4px; font-size: 22px; }
+  .panel-sub { font-size: 16px; }
+  .panel-body { padding: 4px 16px 8px; }
+  .panel-foot { padding: 8px 16px 10px; }
+  .panel-foot .bigbtn { padding: 8px 12px; gap: 8px; font-size: 18px; letter-spacing: 0.02em; } /* its longest label stays on one line */
+}
+/* Short landscape screens: keep the D-pad off the duck. */
+@media (min-width: 900px) and (min-height: 521px) and (max-height: 700px) {
+  .pad { --k: 58px; }
+  .keyhint { display: none; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .keyhint { display: none; }
+}
+/* ── Short windows. A classroom laptop (1366 x 768) keeps about 640 px for
+   the page once the browser's bars are counted: the vertical rhythm tightens
+   in two steps so every page still fits. Whatever is left over scrolls under
+   the sticky footer. ──────────────────────────────────────────────────── */
+@media (min-width: 900px) and (min-height: 521px) and (max-height: 820px) {
+  .sheet-top { padding: 10px 24px 4px; }
+  .page-title { margin-top: 8px; font-size: 34px; }
+  .page-sub { margin-top: 6px; font-size: 19px; }
+  .page-body { margin-top: 12px; }
+  .section-title { margin: 12px 0 8px; }
+  .page-foot { margin-top: 20px; }
+  .page-foot:has(.bigbtn) { padding-top: 20px; }
+  .report-head .page-title { font-size: 31px; }
+  .journey { --p: 88px; }
+}
+@media (min-width: 900px) and (min-height: 521px) and (max-height: 740px) {
+  .page-title { font-size: 30px; }
+  .section-title { margin: 10px 0 6px; }
+  .sheet-main { padding-top: 4px; }
+  .page-body { margin-top: 10px; }
+  .page-foot:has(.bigbtn) { padding-top: 12px; }
+  .page.has-art .page-main { grid-template-columns: minmax(160px, 220px) 1fr; gap: 32px; }
+  dialog.peek { width: min(540px, calc(100vw - 24px)); }
+}
+/* The dialog of a card in a short window: smaller pictures. */
+@media (max-height: 720px) {
+  .peek-card { padding: 16px 20px 12px; }
+  .peek-pair { width: 400px; max-width: 100%; margin-inline: auto; }
+  .peek-side.is-duck .pcard { --w: 130px; }
+  .peek-why { margin-top: 10px; font-size: 18px; }
+  .peek-foot { margin-top: 10px; }
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────── */
+@keyframes panel-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-10px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 7px 0 var(--orange-deep), 0 0 0 0 rgba(255, 122, 47, 0.55); }
+  50% { box-shadow: 0 7px 0 var(--orange-deep), 0 0 0 12px rgba(255, 122, 47, 0); }
+}
+@keyframes wanted {
+  0%, 100% { box-shadow: 0 5px 0 var(--orange-deep), 0 0 0 0 rgba(255, 122, 47, 0.7); }
+  50% { box-shadow: 0 5px 0 var(--orange-deep), 0 0 0 12px rgba(255, 122, 47, 0); }
+}
+@keyframes shake {
+  0%, 100% { translate: 0; }
+  20% { translate: -7px; }
+  40% { translate: 6px; }
+  60% { translate: -4px; }
+  80% { translate: 3px; }
+}
+@keyframes bubble-in { from { opacity: 0; scale: 0.7; translate: 0 10px; } to { opacity: 1; scale: 1; translate: 0; } }
+@keyframes nudge {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 122, 47, 0.75); }
+  50% { box-shadow: 0 0 0 14px rgba(255, 122, 47, 0); }
+}
+@keyframes wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -9deg; } 75% { rotate: 9deg; } }
+@keyframes spin-once { from { rotate: -300deg; } to { rotate: 0deg; } }
+@keyframes blink { 50% { opacity: 0.3; } }
+@keyframes confetti {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--dx), 108vh, 0) rotate(var(--rot)); }
+}
+@keyframes art-in { from { opacity: 0; transform: scale(0.84) rotate(-5deg); } to { opacity: 1; transform: none; } }
+@keyframes art-stamp {
+  0% { opacity: 0; transform: scale(1.28) rotate(7deg); }
+  60% { opacity: 1; transform: scale(0.96) rotate(-2deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes star-pop { from { transform: scale(0.4) rotate(-30deg); } to { transform: none; } }
+@keyframes star-win {
+  0% { transform: none; }
+  35% { transform: scale(1.75) rotate(-14deg); }
+  70% { transform: scale(0.9) rotate(6deg); }
+  100% { transform: none; }
+}
+@keyframes star-fill { from { fill: var(--card); stroke: var(--line-strong); } to { fill: #ffc93c; stroke: var(--ink); } }
+@keyframes star-ring { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2); opacity: 0; } }
+@keyframes peek-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .lesson *, .lesson *::before, .lesson *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .lesson .confetti { display: none; }
+  .lesson :is(.gym, .drill, .reveal, .rule, .deck) * { transition-duration: 0.01ms !important; }
+  .lesson :is(.spark, .puff) { display: none; }
+  /* the page sheet is the one big thing that moves by transition: it is
+     simply there, or not (nothing waits for the slide to end) */
+  .lesson .sheet, .lesson .sheet.is-away { transition: none; }
+}

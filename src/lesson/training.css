@@ -1,0 +1,274 @@
+/* The training ground (ui/Training.jsx): an extra, entered from the report.
+   Left the three rules; right one picture of five columns - on top a duck on a
+   post as high as its points, below the pen with the ducks that make that
+   move. What the beat is not about steps back. */
+.gym {
+  --pad: 24px;
+  --duck-h: 120px; /* a duck on its post */
+  --base: 40px; /* a post with nothing on it: room for its number */
+  --span: 190px; /* ...and how much it can grow */
+  --dot: 13px; /* one duck in a pen: ten across */
+  position: absolute;
+  inset: 0;
+  z-index: 7; /* over the sheet, under the load-failure cover */
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px var(--pad) 18px;
+  background:
+    radial-gradient(1100px 620px at 50% 40%, #fffdf6, rgba(255, 253, 246, 0) 70%),
+    #fdeecb;
+  animation: gym-in 0.42s cubic-bezier(0.22, 0.9, 0.26, 1) both;
+}
+.gym.is-leaving { animation: gym-out 0.34s ease both; }
+.gym-top, .gym-main, .gym-say { width: min(1480px, 100%); margin: 0 auto; }
+
+/* ── top: which beat, which round ───────────────────────────────────── */
+.gym-top { display: flex; align-items: center; gap: 20px; min-height: 48px; }
+.gym-name { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
+.gym-name strong { font-size: 24px; font-weight: 900; letter-spacing: 0.02em; }
+.gym-name span { font-size: 16px; font-weight: 600; color: var(--ink-soft); }
+.beats { display: flex; align-items: center; gap: 30px; margin: 0 auto; }
+.beat {
+  position: relative;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--ink-soft);
+  transition: background-color 0.25s, color 0.25s, scale 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.beat button { display: flex !important; align-items: center; gap: 8px; min-height: 42px; padding: 5px 18px 5px 6px !important; border-radius: inherit; font-size: 18px !important; font-weight: 800; color: inherit !important; }
+.beat button:disabled { cursor: default; }
+.beat-n {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f0e2c6;
+  font-size: 18px;
+}
+.beat + .beat::before { /* the arrow from the step before */
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border: solid var(--line-strong);
+  border-width: 3px 3px 0 0;
+  translate: 0 -50%;
+  rotate: 45deg;
+}
+.beat.is-on { background: var(--orange); color: var(--ink); scale: 1.06; }
+.beat.is-on .beat-n { background: #fff; }
+/* all the rest in one go: the four steps chase each other */
+.step-fast .beat { animation: chase 0.48s linear infinite; animation-delay: calc(var(--i) * 0.12s - 0.48s); }
+.gym-count { min-width: 6.4em; font-size: 19px; font-weight: 800; text-align: right; white-space: nowrap; }
+.gym-count b { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.gym-x { display: grid !important; place-items: center; width: 46px; height: 46px; padding: 0 !important; border-radius: 50%; background: #fff !important; box-shadow: 0 1px 2px rgba(92, 64, 20, 0.1), 0 6px 16px rgba(92, 64, 20, 0.1); }
+.gym-x:hover { background: var(--orange-soft) !important; }
+
+.gym-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); gap: 18px; }
+.gym-h { font-size: 19px; font-weight: 900; line-height: 1.3; }
+
+/* ── the three rules ────────────────────────────────────────────────── */
+.judges { display: flex; flex-direction: column; gap: 12px; min-height: 0; transition: opacity 0.35s; }
+.judge {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 9px 11px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(92, 64, 20, 0.07), 0 8px 22px rgba(92, 64, 20, 0.07);
+  transition: scale 0.25s cubic-bezier(0.2, 1.6, 0.4, 1), box-shadow 0.2s;
+}
+.judge .imgslot { border-radius: 15px; min-height: 0; }
+.judge p { flex: none; padding: 0 5px; font-size: 17px; font-weight: 800; line-height: 1.32; text-wrap: pretty; }
+.judge.is-on { scale: 1.05; box-shadow: 0 0 0 4px var(--orange), 0 14px 30px rgba(217, 87, 26, 0.28); z-index: 2; }
+
+/* ── the picture ────────────────────────────────────────────────────── */
+.field {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px 12px;
+  border-radius: 28px;
+  background: #fffdf7;
+  box-shadow: 0 1px 2px rgba(92, 64, 20, 0.07), 0 10px 30px rgba(92, 64, 20, 0.08);
+}
+.lanes { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; border-bottom: 8px solid #f3dfb6; transition: opacity 0.35s; }
+.lane { display: flex; flex-direction: column; align-items: center; }
+.lane-duck { width: min(100%, 190px); height: var(--duck-h); margin-bottom: -7px; transition: opacity 0.3s, filter 0.3s; }
+.lane-duck .duck img { max-width: 100%; }
+.lane-post {
+  width: min(64%, 128px);
+  height: calc(var(--base) + var(--v) * var(--span));
+  display: grid; /* the number stands at the foot: the average line never crosses it */
+  place-items: end center;
+  padding-bottom: 4px;
+  border-radius: 14px 14px 0 0;
+  border-top: 7px solid var(--c);
+  background: color-mix(in srgb, var(--c) 24%, #fff);
+  text-align: center;
+  transition: height 0.5s cubic-bezier(0.3, 1.5, 0.5, 1), background-color 0.2s, border-color 0.2s;
+}
+.lane-post b { font-size: 21px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.lane.is-down .lane-duck { opacity: 0.4; filter: grayscale(0.9); }
+.lane.is-down .lane-post { background: var(--grey-soft); border-color: var(--grey); }
+.lane { position: relative; }
+.lane::before { /* the verdict beside its head */
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(var(--base) + var(--v) * var(--span) + var(--duck-h) * 0.72);
+  margin-left: 34px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lane.is-up::before { content: "划算"; background: #ffc93c; color: var(--ink); animation: tag-in 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) 0.35s both; }
+.avg {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 calc(var(--base) + var(--v) * var(--span));
+  border-top: 3px dashed var(--ink);
+  opacity: 0;
+  clip-path: inset(-44px 100% -10px 0);
+  transition: clip-path 0.6s cubic-bezier(0.22, 0.9, 0.26, 1), opacity 0.2s, bottom 0.2s linear;
+  pointer-events: none;
+}
+.is-measured .avg { opacity: 1; clip-path: inset(-44px 0 -10px 0); }
+.avg span { position: absolute; left: 0; bottom: 5px; padding: 2px 13px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.avg b { font-variant-numeric: tabular-nums; }
+
+/* the pens: ten ducks across, ten rows hold all hundred */
+.pens { position: relative; flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); container-type: inline-size; transition: opacity 0.35s; }
+.pen { display: flex; flex-direction: column; align-items: center; }
+.pen-name { padding: 7px 0 5px; font-size: 19px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+.pen-yard { width: calc(var(--dot) * 10 + 14px); height: calc(var(--dot) * 10 + 12px); border-radius: 14px; background: color-mix(in srgb, var(--c) 11%, #fff); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 30%, #fff); }
+.pen-n { display: flex; align-items: baseline; gap: 5px; padding-top: 4px; font-size: 17px; font-weight: 800; line-height: 1.2; }
+.pen-n b { font-size: 23px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.pen-n i { align-self: center; width: 0; height: 0; border: 7px solid transparent; display: none; }
+.pen.is-more .pen-n { color: #1d7a45; }
+.pen.is-more .pen-n i { display: block; border-bottom: 11px solid currentColor; border-top: 0; }
+.pen.is-less .pen-n i { display: block; border-top: 11px solid var(--ink-soft); border-bottom: 0; }
+.herd { position: absolute; left: 0; bottom: 38px; }
+.herd i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--dot) - 3px);
+  height: calc(var(--dot) - 3px);
+  border-radius: 50%;
+  background: var(--c);
+  transform: translate(calc((var(--k) + 0.5) * 20cqw + (var(--col) - 5) * var(--dot) + 1.5px), calc(var(--row) * var(--dot) * -1));
+  transition: transform 0.55s cubic-bezier(0.3, 0.8, 0.3, 1), background-color 0.4s;
+}
+.step-try .herd i { animation: dot-in 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) var(--d) both; }
+
+/* what this beat is about stays lit */
+.step-try :is(.judges, .lanes), .step-score .pens, .step-compare :is(.judges, .pens), .step-learn :is(.judges, .lanes), :is(.step-fast, .step-done) .judges { opacity: 0.3; }
+.step-try .lanes { opacity: 0.75; }
+
+/* ── the words ──────────────────────────────────────────────────────── */
+.gym-say {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 122px; /* the same with and without the buttons */
+  padding: 10px 18px 10px 10px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(92, 64, 20, 0.07), 0 10px 30px rgba(92, 64, 20, 0.08);
+}
+.gym-face { flex: none; width: 92px; }
+.gym-face .imgslot { border-radius: 20px; }
+.gym-words { flex: 1; min-width: 0; animation: rise 0.28s both; }
+.gym-title { font-size: 25px; font-weight: 900; line-height: 1.3; }
+.gym-text { margin-top: 2px; font-size: 19px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+.gym-fact { margin-top: 2px; font-size: 16px; line-height: 1.4; color: var(--ink-soft); }
+.gym-go { flex: none; width: 290px; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; }
+.gym-go > div { width: 100%; opacity: 0.35; scale: 0.97; filter: grayscale(0.7); transition: opacity 0.25s, scale 0.3s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.25s; }
+.gym-go.is-armed > div { opacity: 1; scale: 1; filter: none; }
+.gym-go .bigbtn { font-size: 21px; letter-spacing: 0.02em; }
+.gym-go:not(.is-armed) .bigbtn { animation: none; }
+.gym-again { display: inline-flex !important; align-items: center; gap: 5px; min-height: 30px; padding: 0 12px !important; border-radius: 999px; font-size: 16px !important; font-weight: 700; color: var(--ink-soft) !important; }
+.gym-again:hover { background: #f6eedd !important; color: var(--ink) !important; }
+.gym-again:disabled { opacity: 0.4; }
+.gym-error { position: absolute; inset: 0; z-index: 9; background: rgba(43, 36, 24, 0.5); }
+
+/* points on their way */
+.toss {
+  position: absolute;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #ffc93c;
+  box-shadow: 0 3px 0 #d79c10;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+@keyframes gym-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes gym-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dot-in { from { opacity: 0; translate: 0 -130px; } to { opacity: 1; translate: 0 0; } }
+@keyframes tag-in { from { opacity: 0; scale: 0.4; translate: 0 10px; } to { opacity: 1; scale: 1; translate: 0; } }
+@keyframes chase { 0%, 24% { background: var(--orange); color: var(--ink); } 25%, 100% { background: rgba(255, 255, 255, 0.75); color: var(--ink-soft); } }
+
+/* ── window sizes ───────────────────────────────────────────────────── */
+@media (min-width: 1700px) and (min-height: 900px) {
+  .gym { --duck-h: 140px; --span: 220px; --dot: 15px; }
+  .gym-main { grid-template-columns: 280px minmax(0, 1fr); }
+}
+@media (max-height: 859px) {
+  .gym { --duck-h: 92px; --span: 112px; --base: 36px; --dot: 11px; gap: 11px; padding-top: 12px; }
+  /* the picture beside the words: above them there is no height left for it */
+  .judge { flex: 1 1 0; flex-direction: row; align-items: center; gap: 12px; max-height: 120px; padding: 8px; }
+  .judge .imgslot { flex: none; width: 108px; }
+  .judge p { flex: 1; min-width: 0; padding: 0; }
+}
+@media (max-height: 719px) {
+  .gym { --duck-h: 72px; --span: 84px; --base: 33px; --dot: 9px; --pad: 18px; gap: 8px; padding-block: 8px 10px; }
+  .gym-say { min-height: 106px; padding-block: 6px; }
+  .gym-face { width: 72px; }
+  .gym-title { font-size: 22px; }
+  .gym-text { font-size: 17px; }
+  .judges { gap: 8px; }
+  .judge { gap: 10px; padding: 6px; border-radius: 18px; }
+  .judge .imgslot { width: 96px; }
+  .judge p { font-size: 17px; }
+  .field { padding: 6px 12px 8px; }
+  .pen-name { padding: 4px 0 3px; font-size: 17px; }
+  .pen-n { padding-top: 2px; }
+  .pen-n b { font-size: 20px; }
+  .herd { bottom: 32px; }
+}
+@media (max-width: 1180px) {
+  .gym { --pad: 14px; }
+  .gym-main { grid-template-columns: 180px minmax(0, 1fr); gap: 12px; }
+  .beats { gap: 22px; }
+  .beat button { padding-right: 12px !important; font-size: 17px !important; }
+  .gym-name span { display: none; }
+  .gym-go { width: 250px; }
+}
+/* Short and narrow: no room beside the picture either, so a small one on top. */
+@media (max-width: 1180px) and (max-height: 859px) {
+  .judge { flex-direction: column; justify-content: center; gap: 6px; max-height: 170px; }
+  .judge .imgslot { width: min(126px, 15vh); }
+  .judge p { flex: none; text-align: center; }
+}

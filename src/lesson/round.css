@@ -1,0 +1,550 @@
+/* One round on one screen (ui/Round.jsx): the duck and the policy cards on the
+   left, the lesson on the right. Sizes hang on a few variables that step down
+   with the window's height, so that a whole round fits a classroom laptop
+   without scrolling; whatever is left over scrolls under the sticky button.
+
+   Surfaces are told apart by a soft shadow and by room, not by outlines: an
+   outline (a ring) is kept for the ONE thing that is asked of the student. */
+
+/* ── The sheet turns transparent and the sim card paints the paper AROUND
+   itself (a huge spread shadow), which leaves a rounded window onto the 3D
+   scene running underneath. ──────────────────────────────────────────── */
+.sheet.is-meet { background: none; }
+.sheet.is-meet .sheet-top { position: relative; z-index: 2; width: min(1560px, 100%); margin: 0 auto; padding-bottom: 6px; }
+.meet {
+  --pic-w: 116px; /* picture of a problem, 4 : 3 */
+  --opt-w: 150px; /* picture of a rule on offer, 10 : 7 */
+  --face: 92px; /* the guide's picture */
+  --pad: 12px;
+  --gap-y: 14px;
+  --title: 27px;
+  --body: 19px;
+  --name: 24px;
+  --desc: 18px;
+  --soft: 0 1px 2px rgba(92, 64, 20, 0.06), 0 8px 24px rgba(92, 64, 20, 0.08);
+  flex: 1;
+  min-height: 0;
+  width: min(1560px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 4px 18px 16px 24px;
+}
+.stagecol { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.simcard {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 32px;
+  box-shadow: 0 0 0 200vmax var(--paper);
+}
+/* Paper over the window until this page's duck is on the stage. */
+.simcard-cover {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--paper);
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+.simcard-cover.is-open { opacity: 0; }
+/* The frame of the window. Orange while the next move is in here: the guide
+   points at it with its tail, the frame answers. */
+.simcard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0 var(--orange), inset 0 8px 26px rgba(0, 0, 0, 0.35);
+  transition: box-shadow 0.3s;
+  pointer-events: none;
+}
+.simcard.is-asked::after { box-shadow: inset 0 0 0 6px var(--orange), inset 0 10px 30px rgba(0, 0, 0, 0.35); }
+.simcard-top {
+  position: absolute;
+  inset: 0 0 auto 0;
+  padding: 18px 16px 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 10px;
+  pointer-events: none;
+}
+.backchip { /* a called duck is on stage: the way back, always in sight */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 0 12px !important;
+  min-height: 42px;
+  border-radius: 999px;
+  background: var(--orange) !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  pointer-events: auto;
+  animation: drop-in 0.3s 0.1s both;
+}
+.simcard-bottom {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 0 18px 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.simcard .pad { --k: 56px; transition: opacity 0.3s; }
+.pad.is-nudge { animation: nudge 1.3s ease-in-out infinite; border-color: var(--orange); }
+
+.meet-text {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 8px 0 92px; /* what is brought into view stops above the sticky button */
+  padding: 2px 10px 10px 18px; /* left: room for the guide's tail; the rest: for shadows */
+}
+.board { display: flex; flex-direction: column; gap: var(--gap-y); animation: panel-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+
+/* ── The guide: the one voice of a round ────────────────────────────── */
+.guide {
+  --fill: #ffecd2;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--face) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 8px 20px 8px 8px;
+  border-radius: 28px;
+  background: var(--fill);
+  --t: 0.42s cubic-bezier(0.22, 0.9, 0.26, 1);
+  transition: background-color 0.25s, margin var(--t), padding var(--t), gap var(--t), grid-template-columns var(--t);
+}
+/* Nothing else on this side yet (a duck the student has not driven): the guide
+   takes the place, level with the duck; the first key press sends it up. */
+.guide.is-alone {
+  margin-top: 16vh;
+  grid-template-columns: calc(var(--face) * 2.1) minmax(0, 1fr);
+  gap: 28px;
+  padding: 18px 28px 18px 18px;
+}
+.guide.is-alone .guide-title { font-size: calc(var(--title) * 1.35); }
+.guide.is-alone .guide-text { margin-top: 8px; font-size: calc(var(--body) * 1.18); line-height: 1.55; }
+.guide.tone-ok { --fill: var(--green-soft); }
+.guide.tone-no, .guide.tone-warn { --fill: #ffdfcb; }
+/* its tail: at the duck, or down at the lesson */
+.guide::before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: -9px;
+  top: calc(50% - 11px);
+  rotate: 45deg;
+  background: var(--fill);
+  border-radius: 0 0 0 6px;
+  transition: left 0.35s cubic-bezier(0.22, 0.9, 0.26, 1), top 0.35s cubic-bezier(0.22, 0.9, 0.26, 1),
+    rotate 0.35s, background-color 0.25s;
+}
+.guide.at-lesson::before { left: 44px; top: calc(100% - 13px); rotate: -45deg; }
+.guide-face { animation: face-in 0.36s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.guide-face .imgslot { border-radius: 22px; }
+/* two lines of text have their room from the start: nothing below moves when
+   the guide has more or less to say */
+.guide-words { min-height: calc(var(--title) * 1.25 + var(--body) * 2.9 + 2px); display: flex; flex-direction: column; justify-content: center; animation: rise 0.28s both; }
+.guide-title, .guide-text { transition: font-size 0.42s cubic-bezier(0.22, 0.9, 0.26, 1); }
+.guide-title { font-size: var(--title); font-weight: 900; line-height: 1.25; letter-spacing: 0.01em; }
+.tone-ok .guide-title { color: var(--green-deep); }
+.guide-text { margin-top: 2px; font-size: var(--body); font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+
+/* ── Problem modules ────────────────────────────────────────────────── */
+.probs-wrap { display: flex; flex-direction: column; gap: var(--gap-y); }
+.probs-wrap:empty { display: none; }
+.probs { display: grid; gap: var(--gap-y); }
+.prob {
+  position: relative;
+  border-radius: 26px;
+  background: var(--card);
+  box-shadow: var(--soft);
+  animation: prob-in 0.42s cubic-bezier(0.22, 0.9, 0.26, 1) 0.08s both;
+  transition: box-shadow 0.3s;
+}
+.prob.is-open { z-index: 1; box-shadow: 0 0 0 4px var(--orange), 0 14px 34px rgba(217, 87, 26, 0.16); } /* its rule flies over the modules below */
+.prob-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--pic-w) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: calc(var(--pad) * 0.75) 18px calc(var(--pad) * 0.75) calc(var(--pad) * 0.75);
+}
+.prob-head.has-slot { grid-template-columns: var(--pic-w) minmax(0, 1fr) minmax(0, 1.12fr); padding-right: calc(var(--pad) * 0.75); }
+.prob-pic .imgslot { border-radius: 18px; }
+.prob-tag { font-size: 16px; font-weight: 800; line-height: 1.3; color: var(--red); }
+.prob-name { width: fit-content; font-size: var(--name); font-weight: 900; line-height: 1.25; letter-spacing: 0.01em; }
+.prob-desc { margin-top: 3px; font-size: var(--desc); font-weight: 600; line-height: 1.42; color: var(--ink-soft); text-wrap: pretty; }
+
+/* The rule it was given (or not yet): beside the problem it is meant to solve */
+.chip {
+  display: grid !important;
+  grid-template-columns: calc(var(--pic-w) * 0.78) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: calc(var(--pic-w) * 0.62);
+  padding: 6px 12px 6px 6px !important;
+  text-align: left;
+  border-radius: 20px;
+  background: #fff3e4 !important;
+  transition: background-color 0.2s;
+}
+.chip-pic .imgslot { border-radius: 15px; }
+.chip-label { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--orange-deep); white-space: nowrap; }
+.chip-text { display: block; font-size: 18px; font-weight: 800; line-height: 1.32; text-wrap: pretty; }
+.chip-swap { display: grid; color: var(--orange-deep); opacity: 0.55; transition: opacity 0.2s; }
+/* the whole head answers the tap, not only the rule */
+button.chip::after { content: ""; position: absolute; inset: 0; border-radius: 26px; }
+.chip.is-empty {
+  display: grid !important;
+  grid-template-columns: 1fr;
+  place-items: center;
+  background: #faf4e9 !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  color: var(--ink-soft) !important;
+  animation: fade-in 0.3s 0.1s both;
+}
+@media (hover: hover) {
+  .prob-head:has(button.chip):hover .chip { background: var(--orange-soft) !important; }
+  .prob-head:has(button.chip):hover .chip-swap { opacity: 1; }
+}
+
+/* ── What opens under a module ──────────────────────────────────────── */
+.fold-in { padding: 4px var(--pad) var(--pad); animation: fade-in 0.28s 0.06s both; }
+.ask { margin: 2px 6px 10px; font-size: calc(var(--name) - 1px); font-weight: 900; line-height: 1.3; }
+.opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.opt {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: var(--opt-w) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px 8px 8px !important;
+  text-align: left;
+  border-radius: 22px;
+  background: #fbf5ea !important;
+  box-shadow: 0 0 0 2px #f1e6d2, 0 5px 0 #eadbc0;
+  transition: transform 0.16s cubic-bezier(0.2, 1.4, 0.4, 1), box-shadow 0.16s, background-color 0.16s;
+}
+.opt .imgslot { border-radius: 16px; }
+.opt-text { font-size: calc(var(--name) - 3px); font-weight: 900; line-height: 1.35; text-wrap: balance; }
+/* Hover lifts the card; only a PICK turns it orange. */
+@media (hover: hover) {
+  .opt:not(.is-tried):not(.is-selected):hover { transform: translateY(-4px); background: #fff !important; box-shadow: 0 0 0 2px #f1e6d2, 0 14px 26px rgba(92, 64, 20, 0.16); }
+}
+.opt:active { transform: translateY(3px); }
+.opt.is-selected { background: #fff !important; box-shadow: 0 0 0 4px var(--orange), 0 8px 20px rgba(217, 87, 26, 0.2); }
+.opt.is-tried { background: var(--grey-soft) !important; box-shadow: none; transform: none; cursor: not-allowed; color: var(--ink-soft) !important; }
+.opt.is-tried .imgslot { opacity: 0.45; filter: grayscale(1); }
+.opt-tried { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 16px; font-weight: 800; white-space: nowrap; }
+
+/* ── After a training: the three rules, side by side ────────────────── */
+.board-rules { display: flex; flex-direction: column; }
+.rules-title { margin: 4px 4px 10px; font-size: calc(var(--name) - 2px); font-weight: 900; line-height: 1.3; }
+.rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.rule { position: relative; perspective: 1200px; animation: rule-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) calc(var(--i) * 0.09s + 0.1s) both; }
+.rule-card {
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 10px 10px 14px !important;
+  text-align: left;
+  border-radius: 26px;
+  background: var(--card) !important;
+  box-shadow: var(--soft);
+  transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1), box-shadow 0.2s, opacity 0.3s, filter 0.3s, background-color 0.3s;
+}
+.rule-card:disabled { color: inherit; cursor: default; }
+.rule-pic { display: block; }
+.rule-pic .imgslot { border-radius: 18px; }
+.rule-text { flex: 1; padding: 12px 6px 0; font-size: calc(var(--name) - 2px); font-weight: 900; line-height: 1.34; text-wrap: balance; }
+.rule-for { display: flex; align-items: center; gap: 4px; padding: 8px 6px 0; font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--ink-soft); }
+/* which of them has the loophole? */
+@media (hover: hover) {
+  button.rule-card:not(:disabled):hover { transform: translateY(-7px) rotate(-0.6deg); box-shadow: 0 0 0 4px var(--orange), 0 18px 36px rgba(92, 64, 20, 0.18); }
+}
+button.rule-card:not(:disabled):active { transform: translateY(1px); }
+.rule.is-cleared .rule-card { background: #f5f1ea !important; box-shadow: none; }
+.rule.is-cleared .rule-pic { opacity: 0.5; filter: grayscale(1); }
+.rule.is-cleared .rule-text { color: var(--ink-soft); }
+.rule-out, .rule-stamp { position: absolute; left: 50%; top: 22%; white-space: nowrap; }
+.rule-out { display: flex; align-items: center; gap: 4px; translate: -50% 0; padding: 4px 14px; border-radius: 999px; background: #fff; font-size: 17px; font-weight: 800; color: var(--ink-soft); animation: pop-in 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.rule.is-rest .rule-card { opacity: 0.5; filter: saturate(0.4); box-shadow: none; }
+.rule.is-culprit { z-index: 2; }
+.rule.is-culprit .rule-card { background: #fff7f5 !important; box-shadow: 0 0 0 5px var(--red), 0 18px 40px rgba(200, 70, 60, 0.24); animation: found 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.rule-stamp {
+  translate: -50% 0;
+  rotate: -10deg;
+  padding: 4px 18px;
+  border-radius: 12px;
+  border: 4px solid var(--red);
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  color: var(--red);
+  animation: stamp 0.42s cubic-bezier(0.3, 0, 0.2, 1) 0.08s both;
+}
+/* solved: ticked, and each can be turned round to its other rule */
+.rule-flip { display: grid; height: 100%; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4, 0.1, 0.2, 1.15); }
+.rule-flip > .rule-card { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; padding-bottom: 12px !important; }
+.rule-flip > .is-rear { transform: rotateY(180deg); background: #f8f4ff !important; }
+.rule.is-turned .rule-flip { transform: rotateY(180deg); }
+.rule.is-won .is-front .rule-for { color: var(--green-deep); font-weight: 800; }
+.rule-for.is-other { color: #6a52b3; font-weight: 800; }
+.rule-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 4px 10px !important;
+  border-radius: 16px;
+  background: #fff3e4 !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #a83f0e !important;
+  transition: background-color 0.2s;
+}
+.rule-btn.is-go { background: var(--orange) !important; color: var(--ink) !important; box-shadow: 0 4px 0 var(--orange-deep); }
+.rule-btn.is-go:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--orange-deep); }
+.rule-btn.is-known { background: #e9e0ff !important; color: #4b338f !important; }
+@media (hover: hover) { .rule-btn:not(.is-go):not(.is-known):hover { background: var(--orange-soft) !important; } }
+.rule-mini { flex: none; width: 25px; height: 35px; }
+.rule-mini .pcard { --w: 25px; }
+.rule-mini .pcard-gems, .rule-mini .pcard-name, .rule-mini .pcard-skill { display: none; }
+.rule-mini .pcard-art { padding: 0; }
+.rule-back {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  display: grid !important;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 2px 8px rgba(60, 35, 5, 0.2);
+}
+.rule.is-live .is-rear { box-shadow: 0 0 0 4px #a98bf0, var(--soft); }
+
+.rules-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rules-head .solved-look { margin-bottom: 10px; }
+.rule.is-won .is-front .rule-for {
+  width: fit-content;
+  margin: 10px 4px 0;
+  padding: 4px 14px 4px 10px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  font-size: 18px;
+  white-space: nowrap;
+  animation: pop-in 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--i) * 0.28s + 0.6s) both;
+}
+/* opened again from the line: the cards travel, they do not enter */
+.board-rules.is-again .rule, .board-rules.is-again .rule.is-won .is-front .rule-for { animation: none; }
+
+/* ── What the round before has solved: one line above the new problems ── */
+.solved { display: flex; align-items: center; gap: 12px; padding: 0 4px; }
+.solved-title { flex: none; font-size: 18px; font-weight: 800; color: var(--green-deep); animation: fade-in 0.4s 0.3s both; }
+.solved-list { flex: 1; min-width: 0; display: flex; gap: 10px; }
+.solved-one {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 10px 5px 5px;
+  border-radius: 16px;
+  background: var(--green-soft);
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--green-deep);
+}
+.solved-one svg { flex: none; }
+.solved-pic { flex: none; width: 50px; margin-right: 2px; }
+.solved-pic .imgslot { border-radius: 12px; }
+.solved-look {
+  flex: none;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 14px !important;
+  border-radius: 16px;
+  background: #fff3e4 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  color: #a83f0e !important;
+  animation: fade-in 0.4s 0.4s both;
+}
+@media (hover: hover) { .solved-look:hover { background: var(--orange-soft) !important; } }
+.below[hidden] { display: none; }
+
+/* the loophole duck and how it came to be: the punchline under the rules */
+.board-rules .fold-in { padding: 16px 0 2px; }
+.bad { display: grid; grid-template-columns: calc(var(--pic-w) * 1.3) minmax(0, 1fr); align-items: center; gap: 20px; padding: 10px 20px 10px 10px; border-radius: 26px; background: var(--card); box-shadow: var(--soft); }
+.bad-pic .imgslot { border-radius: 18px; animation: art-stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.12s both; }
+.bad-words strong { display: block; font-size: var(--name); font-weight: 900; line-height: 1.3; }
+.bad-words p { margin-top: 2px; font-size: var(--body); font-weight: 600; line-height: 1.5; text-wrap: pretty; }
+
+/* ── Thought bubbles: "what is wrong with it?" ──────────────────────── */
+.bubbles { position: relative; display: flex; flex-wrap: wrap; gap: 26px 16px; padding: 14px 2px 26px; }
+.bubble {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  max-width: 100%;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: var(--card) !important;
+  border: 0 !important;
+  box-shadow: var(--soft), 0 4px 0 #eadbc0;
+  font-size: calc(var(--name) - 2px);
+  font-weight: 800;
+  white-space: nowrap;
+  rotate: calc((var(--i) * 37 % 5 - 2) * 0.8deg);
+  animation: bubble-in 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+/* the two little circles that make it a thought, not a speech */
+.bubble::before,
+.bubble::after { content: ""; position: absolute; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); }
+.bubble::before { left: 18px; bottom: -13px; width: 13px; height: 13px; }
+.bubble::after { left: 8px; bottom: -22px; width: 7px; height: 7px; border-width: 2.5px; }
+@media (hover: hover) { .bubble:hover { background: var(--orange-soft) !important; } }
+.bubble:active { translate: 0 3px; box-shadow: 0 2px 0 var(--line-strong); }
+
+/* ── The next step ──────────────────────────────────────────────────── */
+.next {
+  position: sticky;
+  bottom: -10px;
+  z-index: 2;
+  margin: 0 -8px;
+  padding: 12px 8px 14px;
+  background: linear-gradient(to bottom, rgba(255, 248, 236, 0), var(--paper) 14px);
+  animation: rise 0.36s cubic-bezier(0.22, 0.9, 0.26, 1) both;
+}
+
+/* ── The last duck: three things to try (ticked by what was pressed) ── */
+.lap { display: grid; gap: 10px; }
+.lap li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--r);
+  background: var(--card);
+  border: 2px solid var(--line);
+  font-size: 20px;
+  font-weight: 800;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.lap-mark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2.5px dashed var(--line-strong);
+  color: #fff;
+}
+.lap li.is-done { border-color: var(--green); background: var(--green-soft); }
+.lap li.is-done .lap-mark {
+  background: var(--green);
+  border: 2.5px solid var(--green);
+  animation: pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+/* ── Window sizes (computers) ───────────────────────────────────────── */
+@media (min-width: 1700px) and (min-height: 900px) {
+  .meet { --pic-w: 136px; --opt-w: 172px; --face: 102px; --title: 30px; --body: 21px; --name: 27px; --desc: 20px; --gap-y: 16px; }
+  .chip-text { font-size: 20px; }
+}
+@media (max-height: 859px) {
+  .meet { --pic-w: 102px; --opt-w: 132px; --face: 82px; --pad: 11px; --gap-y: 11px; --title: 25px; --body: 18px; --name: 22px; --desc: 17px; }
+  .chip-text { font-size: 17px; }
+}
+@media (max-height: 759px) {
+  .meet { --pic-w: 88px; --opt-w: 112px; --face: 70px; --pad: 10px; --gap-y: 8px; --title: 23px; --body: 17px; --name: 21px; --desc: 16px; padding-bottom: 10px; }
+  .meet { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: 8px; } /* fewer lines of text */
+  .stagecol { gap: 10px; }
+  .guide { padding: 4px 18px 4px 5px; border-radius: 24px; }
+  .prob, .rule-card, .bad { border-radius: 22px; }
+  .prob-head { padding-block: 6px; }
+  .ask { margin: 0 6px 6px; }
+  .next { padding-top: 8px; }
+  .next .bigbtn { min-height: 54px; }
+  .simcard-top { padding-top: 12px; }
+  .simcard .pad { --k: 46px; }
+  .simcard-bottom { padding: 0 12px 12px; }
+  .bubble { padding: 9px 20px; }
+  .lap li { padding: 9px 14px; }
+  .rule-card { padding: 8px 8px 10px !important; }
+  .rules-title { display: none; }
+  .rules-head { justify-content: flex-end; }
+  .rules-head .solved-look { margin-bottom: 6px; }
+  .rule.is-won .is-front .rule-for { margin-top: 6px; padding-block: 2px; font-size: 17px; }
+  .solved-pic { width: 48px; }
+  .rule-text { padding-top: 8px; font-size: 18px; }
+  .rule-for { padding-top: 4px; }
+  .rule-btn { min-height: 42px; margin-top: 8px; font-size: 17px !important; }
+  .board-rules .fold-in { padding-top: 11px; }
+  .bad { grid-template-columns: 112px minmax(0, 1fr); padding-block: 7px; }
+}
+@media (max-width: 1360px) { .solved .solved-title { display: none; } }
+/* Narrow window */
+@media (max-width: 1180px) {
+  .meet { --pic-w: 84px; --opt-w: 92px; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); }
+  .simcard .pad { --k: 46px; }
+  .prob-head { gap: 12px; }
+  .chip { gap: 9px; }
+  .chip-swap { display: none; }
+  .rules { gap: 10px; }
+  .solved { gap: 8px; }
+  .solved .solved-title, .solved .solved-look span { display: none; }
+  .solved .solved-look { padding: 4px 12px !important; }
+  .solved-list { gap: 8px; }
+  .solved-pic { width: 44px; }
+  .rule.is-won .is-front .rule-for { margin-inline: 0; padding-inline: 8px 10px; font-size: 16px; }
+  .rule-text { font-size: 18px; }
+  .rule-btn { font-size: 16px !important; gap: 4px; }
+}
+
+/* A window dragged to half a screen: the duck above the lesson. (The lesson is
+   made for computers; this only keeps it usable.) */
+@media (max-width: 899px) {
+  .meet { --pic-w: 84px; --opt-w: 84px; --face: 70px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(330px, 46%) minmax(0, 1fr); gap: 10px; padding: 4px 12px 0; }
+  .simcard { border-radius: 24px; }
+  .meet-text { padding: 2px 2px 4px; }
+  .guide::before { display: none; }
+  .prob-head.has-slot { grid-template-columns: var(--pic-w) minmax(0, 1fr); }
+  .prob-head.has-slot .chip { grid-column: 1 / 3; }
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────── */
+@keyframes face-in { from { opacity: 0; transform: scale(0.82) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes prob-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes rule-in { from { opacity: 0; transform: translateY(26px) rotate(-2deg); } to { opacity: 1; transform: none; } }
+@keyframes found { 0% { transform: none; } 30% { transform: translateX(-7px) rotate(-1.4deg); } 60% { transform: translateX(6px) rotate(1.2deg); } 100% { transform: none; } }
+@keyframes stamp { from { opacity: 0; scale: 2.6; } 60% { opacity: 1; scale: 0.94; } to { opacity: 1; scale: 1; } }

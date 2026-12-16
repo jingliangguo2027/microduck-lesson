@@ -1,0 +1,495 @@
+/* Policy cards (ui/Cards.jsx). A card is drawn once, at any size: everything
+   in it is measured in em, and 1em = a twelfth of its width. */
+@property --spin { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+.pcard {
+  --w: 164px;
+  position: relative;
+  display: block;
+  width: var(--w);
+  aspect-ratio: 5 / 7;
+  font-size: calc(var(--w) / 12);
+  border-radius: 1.15em;
+  text-align: center;
+  color: var(--ink);
+  background: var(--frame);
+  overflow: hidden;
+}
+.pcard-in {
+  position: absolute;
+  inset: 0.55em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.45em 0.45em 0.6em;
+  border-radius: 0.8em;
+  background: var(--face, #fffaf0);
+}
+.pcard-art {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.5em 0.6em 0.8em;
+  border-radius: 0.5em;
+  background: var(--art);
+  overflow: hidden;
+}
+.pcard-sky { position: absolute; inset: 0; background: var(--sky, none); }
+.pcard-art .duck { position: relative; filter: drop-shadow(0 0.15em 0.1em rgba(60, 35, 5, 0.16)); }
+.pcard-art .duck img { max-width: 100%; }
+.pcard-stars { position: relative; z-index: 1; display: flex; justify-content: center; gap: 0.1em; height: 1.5em; margin-top: -0.62em; padding: 0.12em 0.55em; border-radius: 1em; background: var(--stars, rgba(255, 255, 255, 0.92)); }
+.pcard-star {
+  width: 1.26em;
+  height: 1.26em;
+  background: var(--star, #f5a800);
+  clip-path: polygon(50% 2%, 63% 35%, 98% 38%, 71% 60%, 80% 95%, 50% 76%, 20% 95%, 29% 60%, 2% 38%, 37% 35%);
+}
+.pcard-star.is-none { background: #cdbfa8; }
+/* the plate on top: whose card it is. From edge to edge of the face */
+.pcard-name {
+  flex: none;
+  align-self: stretch;
+  margin: -0.37em -0.363em 0.3em;
+  padding: 0.34em 0 0.32em;
+  border-radius: 0.65em 0.65em 0.2em 0.2em;
+  background: var(--tab);
+  color: var(--tab-ink);
+  font-size: 1.24em;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.pcard-skill { margin: 0.32em -0.4em 0; font-size: 0.98em; font-weight: 700; line-height: 1.3; color: var(--skill, #6a5a48); white-space: nowrap; }
+
+/* ── the levels ─────────────────────────────────────────────────────────
+   The look of a card says one thing: how many stars it has. Paper, copper,
+   silver, gold, crystal, neon, rainbow: every step shines more than the one
+   before, and from gold on it moves. --tab = the plate with the name, --star =
+   one star, --stars = what it lies on, --gem = the four corners, --aura = how
+   far it glows. */
+.lv-0 {
+  --glow: rgba(160, 135, 95, 0.4);
+  --aura: 10px;
+  --frame: #c8b99c;
+  --face: #f6efe0;
+  --art: repeating-linear-gradient(0deg, transparent 0 0.9em, rgba(150, 125, 85, 0.16) 0.9em 1em), repeating-linear-gradient(90deg, transparent 0 0.9em, rgba(150, 125, 85, 0.16) 0.9em 1em), #e9dfc9;
+  --tab: #d8cbb0;
+  --tab-ink: #54483a;
+  --stars: transparent;
+}
+.lv-0 .pcard-in { outline: 0.14em dashed #f6efe0; outline-offset: 0.16em; }
+/* 1: copper */
+.lv-1 {
+  --glow: rgba(214, 132, 72, 0.65);
+  --aura: 22px;
+  --frame: linear-gradient(145deg, #f6cda9, #b8692f 30%, #e5ab79 50%, #8f4a1c 76%, #d99560);
+  --face: #fff6ec;
+  --art: radial-gradient(circle at 50% 62%, #fffaf3, rgba(255, 246, 234, 0) 58%), repeating-conic-gradient(from 0deg at 50% 62%, #f8dcc2 0 12deg, #f0c9a6 12deg 24deg);
+  --tab: linear-gradient(180deg, #b0622a, #8b471b);
+  --tab-ink: #fff;
+  --stars: #4d2611;
+  --star: linear-gradient(160deg, #ffdcbc 15%, #ea945a 50%, #c06a2c);
+}
+/* 2: silver, polished */
+.lv-2 {
+  --glow: rgba(160, 205, 245, 0.8);
+  --aura: 34px;
+  --frame: linear-gradient(145deg, #fbfdff, #9fb4c8 24%, #f2f8fd 42%, #7f98b0 66%, #e4edf5 84%, #a6bacd);
+  --face: #f6fafd;
+  --art: radial-gradient(circle at 50% 62%, #fff, rgba(255, 255, 255, 0) 60%), repeating-conic-gradient(from 0deg at 50% 62%, #dce9f4 0 8deg, #bed2e4 8deg 16deg);
+  --sky: linear-gradient(115deg, transparent 18%, rgba(255, 255, 255, 0.85) 19% 27%, transparent 28% 33%, rgba(255, 255, 255, 0.6) 34% 37%, transparent 38%);
+  --tab: linear-gradient(180deg, #6c86a0, #465d75);
+  --tab-ink: #fff;
+  --stars: #2b3c4e;
+  --star: linear-gradient(160deg, #fff 25%, #cbdae8 52%, #91a9c0);
+}
+.lv-2 .pcard-in { box-shadow: 0 0 0 0.13em #6f889f; }
+/* 3: gold, with a second rim, four studs and a sun that turns */
+.lv-3 {
+  --glow: rgba(255, 196, 40, 0.95);
+  --aura: 48px;
+  --frame: linear-gradient(145deg, #fff6c4, #f5b51c 24%, #fff0a6 42%, #d68a02 66%, #ffe48f 84%, #e9a50f);
+  --face: #fff9e4;
+  --art: radial-gradient(circle at 50% 62%, #fffdf0, rgba(255, 248, 210, 0) 58%), repeating-conic-gradient(from var(--spin) at 50% 62%, #ffe48f 0 9deg, #ffc629 9deg 18deg);
+  --tab: linear-gradient(180deg, #a86900, #7d4b00);
+  --tab-ink: #fff3c2;
+  --stars: #573300;
+  --star: linear-gradient(160deg, #fffbd0 15%, #ffd02e 50%, #f39c00);
+  --gem: radial-gradient(circle at 40% 35%, #fffbe0 0 12%, #ffc93c 30%, #9c6200 62%, transparent 66%);
+}
+.lv-3 .pcard-in { box-shadow: 0 0 0 0.14em #9c6200, 0 0 0 0.3em #fff0b0; }
+/* 4: crystal. Facets that turn, light broken in the deep blue */
+.lv-4 {
+  --glow: rgba(70, 190, 255, 0.95);
+  --aura: 62px;
+  --frame: repeating-conic-gradient(from var(--spin) at 50% 50%, #f2fdff 0 7deg, #8fe4ff 7deg 21deg, #2493f5 21deg 37deg, #0e55c6 37deg 49deg, #5ccbff 49deg 63deg, #d8f7ff 63deg 72deg);
+  --face: linear-gradient(180deg, #12428f, #071b45);
+  --art: radial-gradient(circle at 50% 60%, #fff, rgba(190, 240, 255, 0.75) 30%, transparent 62%), conic-gradient(from calc(var(--spin) * -1) at 50% 60%, #1c7de8 0 22deg, #56c6ff 22deg 41deg, #0f58c9 41deg 77deg, #8be2ff 77deg 92deg, #1a74e0 92deg 133deg, #3fb2ff 133deg 160deg, #0c4ab0 160deg 198deg, #7adcff 198deg 214deg, #1c7de8 214deg 259deg, #49bcff 259deg 280deg, #0f58c9 280deg 322deg, #9beaff 322deg 337deg, #1a74e0 337deg);
+  --sky:
+    radial-gradient(ellipse 0.1em 0.85em, #fff 40%, transparent) 18% 16% / 2em 2em no-repeat, radial-gradient(ellipse 0.85em 0.1em, #fff 40%, transparent) 18% 16% / 2em 2em no-repeat,
+    radial-gradient(ellipse 0.08em 0.6em, #fff 40%, transparent) 88% 30% / 1.4em 1.4em no-repeat, radial-gradient(ellipse 0.6em 0.08em, #fff 40%, transparent) 88% 30% / 1.4em 1.4em no-repeat,
+    radial-gradient(ellipse 0.07em 0.5em, #fff 40%, transparent) 8% 62% / 1.2em 1.2em no-repeat, radial-gradient(ellipse 0.5em 0.07em, #fff 40%, transparent) 8% 62% / 1.2em 1.2em no-repeat;
+  --tab: linear-gradient(180deg, #1a72d8, #0a429c);
+  --tab-ink: #fff;
+  --stars: #041636;
+  --star: linear-gradient(160deg, #fff 20%, #86e6ff 50%, #22a4ff);
+  --skill: #cdeeff;
+  --gem: radial-gradient(circle at 42% 36%, #fff 0 16%, #a8eeff 30%, #1a7de6 54%, #06204f 62%, transparent 67%);
+}
+.lv-4 .pcard-in { box-shadow: 0 0 0 0.13em #06204f, 0 0 0 0.26em rgba(225, 250, 255, 0.95); }
+/* 5: neon. Light tubes round a stage in the dark */
+.lv-5 {
+  --glow: rgba(255, 60, 214, 0.95);
+  --aura: 78px;
+  --frame: conic-gradient(from var(--spin), #ff2fd0, #7a2bff 16%, #00e5ff 27%, #7a2bff 38%, #ff2fd0 50%, #ff8a1f 64%, #fff07a 71%, #ff8a1f 78%, #ff2fd0);
+  --face: linear-gradient(180deg, #31094f, #14031f);
+  --art: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.95), rgba(255, 150, 240, 0.55) 34%, transparent 64%), repeating-conic-gradient(from calc(var(--spin) * -1) at 50% 60%, #a316d9 0 12deg, #4a0c94 12deg 24deg);
+  --sky:
+    linear-gradient(115deg, transparent 30%, #fff 30.6% 31.6%, #ff4fd8 31.8% 34%, transparent 35%) -0.6em 0 / 100% 52% no-repeat,
+    linear-gradient(65deg, transparent 64%, #00e5ff 65% 67.2%, #fff 67.4% 68.4%, transparent 69%) 0.6em 0 / 100% 52% no-repeat;
+  --tab: linear-gradient(90deg, #6a1ce8, #c3108f);
+  --tab-ink: #fff;
+  --stars: #12021c;
+  --star: linear-gradient(160deg, #ffe3fa 15%, #ff5bdc 48%, #d100ff);
+  --skill: #ffcdf4;
+  --gem: radial-gradient(circle at 45% 40%, #fff 0 18%, #ff7be4 34%, rgba(255, 47, 208, 0.55) 52%, transparent 68%);
+}
+.lv-5 .pcard-in { box-shadow: 0 0 0 0.12em #0d0216, inset 0 0 0.9em rgba(255, 60, 214, 0.75); }
+/* 6: everything at once. A rainbow that turns, a night full of stars, foil */
+.lv-6 {
+  --glow: rgba(255, 255, 255, 0.95);
+  --aura: 96px;
+  --frame: conic-gradient(from var(--spin), #ff5f6d, #ffc371, #f9f871, #6ee7a8, #55c7ff, #a78bfa, #ff6ec7, #ff5f6d);
+  --face: linear-gradient(180deg, #241a5e, #120c34);
+  --art: radial-gradient(circle at 50% 64%, #fff, rgba(255, 240, 190, 0.5) 26%, transparent 50%), repeating-conic-gradient(from calc(var(--spin) * -1) at 50% 64%, rgba(255, 255, 255, 0.16) 0 10deg, transparent 10deg 30deg), linear-gradient(180deg, #1c1168, #5a2fc0 52%, #ff78ad);
+  --sky:
+    radial-gradient(circle, #fff 0 0.09em, transparent 0.14em) 0.3em 0.4em / 2.1em 2.3em,
+    radial-gradient(circle, #fff 0 0.06em, transparent 0.1em) 1.3em 1.5em / 1.7em 1.9em,
+    radial-gradient(circle at 50% 104%, transparent 46%, #ff6ec7 47% 50%, #ffc371 51% 54%, #f9f871 55% 58%, #6ee7a8 59% 62%, #55c7ff 63% 66%, transparent 67%);
+  --tab: linear-gradient(90deg, #ff8d96, #ffc987 20%, #fbf48f 40%, #93eebd 58%, #86d5ff 78%, #c4b1ff);
+  --tab-ink: #1c1247;
+  --stars: #0d0828;
+  --skill: #e8e0ff;
+  --gem: radial-gradient(circle at 42% 36%, #fff 0 20%, #fff3a6 32%, #ff8ed2 46%, #7fd4ff 57%, #fff 62%, transparent 67%);
+}
+.lv-6 .pcard-in { box-shadow: 0 0 0 0.14em #fff, inset 0 0 0.9em rgba(180, 150, 255, 0.8); }
+/* ...and no two of its stars are alike */
+.lv-6 .pcard-star { --star: linear-gradient(160deg, #fff 14%, var(--c, #ff6b78) 50%); }
+.lv-6 .pcard-star:nth-child(2) { --c: #ffa53d; }
+.lv-6 .pcard-star:nth-child(3) { --c: #ffe23d; }
+.lv-6 .pcard-star:nth-child(4) { --c: #5fe69d; }
+.lv-6 .pcard-star:nth-child(5) { --c: #4fc3ff; }
+.lv-6 .pcard-star:nth-child(6) { --c: #c08cff; }
+
+/* the four corners, from gold on */
+.pcard-gems { position: absolute; inset: 0.1em; pointer-events: none; }
+:is(.lv-3, .lv-4, .lv-5, .lv-6) .pcard-gems {
+  background: var(--gem) 0 0, var(--gem) 100% 0, var(--gem) 0 100%, var(--gem) 100% 100%;
+  background-size: 1.2em 1.2em;
+  background-repeat: no-repeat;
+}
+
+/* its lights are on: the more stars, the more there is going on */
+.is-lit:is(.lv-3, .lv-4, .lv-5, .lv-6) { animation: card-spin 14s linear infinite; }
+.is-lit.lv-4 { animation-duration: 10s; }
+.is-lit.lv-5 { animation-duration: 5s; }
+.is-lit.lv-6 { animation-duration: 4s; }
+.is-lit:is(.lv-2, .lv-3, .lv-4, .lv-5, .lv-6) .pcard-shine { animation: sheen 2.8s ease-in-out infinite; }
+.is-lit.lv-4 .pcard-sky { animation: card-twinkle 1.5s ease-in-out infinite; }
+.is-lit.lv-5 .pcard-sky { animation: card-zap 1.1s steps(1) infinite; }
+.is-lit.lv-6 .pcard-sky { animation: card-twinkle 2s ease-in-out infinite; }
+.is-lit:is(.lv-5, .lv-6) .pcard-gems { animation: card-twinkle 0.9s ease-in-out infinite; }
+
+/* the back of a card just won */
+.pcard.is-back { --frame: #f2a65e; }
+.pcard-back {
+  position: absolute;
+  inset: 0.5em;
+  display: grid;
+  place-items: center;
+  border-radius: 0.8em;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 0.5em, transparent 0.5em 1.4em),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16) 0 0.5em, transparent 0.5em 1.4em),
+    var(--orange);
+}
+.pcard-q { display: grid; place-items: center; width: 2.1em; height: 2.1em; border-radius: 50%; background: #fffaf0; font-size: 2.9em; font-weight: 900; line-height: 1; color: var(--orange-deep); }
+/* still to be won: frame, plate and stars show what it will be, the rest is in the dark */
+.pcard.is-locked { --face: #3a3448; --art: radial-gradient(circle at 50% 60%, #6b6280, #453e57 70%); --stars: #221d2e; --skill: #ddd3ee; }
+.pcard.is-locked .pcard-in { background: var(--face); }
+.pcard.is-locked .pcard-art { align-items: center; padding: 1em 0 0.6em; }
+.pcard.is-locked .pcard-skill { white-space: pre-line; line-height: 1.35; min-height: 2.7em; }
+.pcard-lock { display: grid; place-items: center; width: 4.2em; height: 4.2em; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; }
+.pcard-lock svg { width: 2.5em; height: 2.5em; }
+/* a band of light over the face: follows the pointer while the card is held */
+.pcard-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.75) 48%, rgba(255, 255, 255, 0) 60%);
+  background-size: 260% 100%;
+  background-position: var(--sheen, 120%) 0;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+.lv-6 .pcard-shine { --sheen: 62%; background-image: linear-gradient(105deg, transparent 30%, rgba(255, 110, 199, 0.8) 40%, rgba(249, 248, 113, 0.9) 47%, rgba(85, 199, 255, 0.8) 54%, transparent 64%); mix-blend-mode: screen; opacity: 0.3; }
+@keyframes card-spin { to { --spin: 360deg; } }
+@keyframes card-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes card-zap { 0%, 100% { opacity: 1; } 12% { opacity: 0.2; } 20% { opacity: 1; } 55% { opacity: 0.35; } 62% { opacity: 1; } }
+
+/* ── the moment it is won ───────────────────────────────────────────── */
+.reveal {
+  --card: min(272px, 34vh);
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(14px, 3vh, 30px);
+  overflow: hidden;
+  --ray: rgba(255, 214, 92, 0.3);
+  --halo: rgba(255, 233, 150, 0.95);
+  background: radial-gradient(circle at 50% 48%, rgba(62, 46, 108, 0.94), rgba(18, 11, 38, 0.97) 70%);
+  color: #fff;
+  animation: fade-in 0.35s both;
+}
+.reveal-words { position: relative; z-index: 2; min-height: 92px; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; }
+.reveal-title { font-size: 36px; font-weight: 900; line-height: 1.25; }
+.reveal-text { margin-top: 6px; font-size: 20px; font-weight: 600; }
+.reveal-title.is-big { font-size: 42px; color: #ffd75e; }
+.is-funny > .reveal-words .reveal-title { color: #d9c9ff; }
+.is-shown > .reveal-words > * { animation: pop-in 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+.is-shown > .reveal-words > * + * { animation-delay: 0.1s; }
+.reveal-spot { position: relative; display: grid; place-items: center; perspective: 1100px; }
+.reveal-swing { position: relative; z-index: 1; transform-origin: 50% 0; animation: card-drop 0.62s cubic-bezier(0.25, 1.35, 0.45, 1) both; }
+.reveal:not(.is-open) .reveal-card { animation: card-shiver 1.7s ease-in-out 0.7s infinite; }
+.reveal-card { display: block; padding: 0; border-radius: 22px; transform-style: preserve-3d; transform: rotateX(calc(var(--py, 0) * -15deg)) rotateY(calc(var(--px, 0) * 20deg)); transition: transform 0.14s ease-out; }
+/* turned over: no longer a button, and the pointer goes to what is behind it
+   (a disabled button may swallow its moves, and the card has to follow them) */
+.reveal-card:disabled { cursor: default; color: inherit; pointer-events: none; }
+/* it leans with the pointer (--px, --py: -1 to 1): a spot of light where the
+   pointer is, and the duck stands a little in front of its ground */
+.reveal-side.is-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--card) / 12 * 1.2);
+  background: radial-gradient(circle at calc(50% + var(--px, 0) * 55%) calc(50% + var(--py, 0) * 55%), rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12) 32%, transparent 58%);
+  opacity: var(--lit, 0);
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.reveal-side .pcard-art .duck { translate: calc(var(--px, 0) * 0.5em) calc(var(--py, 0) * 0.3em); transition: translate 0.14s ease-out; }
+.reveal-flip { display: grid; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform 0.72s cubic-bezier(0.5, 0, 0.25, 1.25); }
+.is-open .reveal-flip { transform: rotateY(720deg); }
+.reveal-side { grid-area: 1 / 1; width: var(--card); aspect-ratio: 5 / 7; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.reveal-side.is-rear { transform: rotateY(180deg); }
+.reveal-side .pcard { --w: var(--card); box-shadow: 0 0 var(--aura, 46px) var(--glow, transparent), 0 18px 44px rgba(0, 0, 0, 0.45); }
+/* six stars: even its glow is a rainbow */
+.reveal-side .pcard.lv-6 { box-shadow: -20px -22px 56px #ff6ec7, 20px -22px 56px #ffc04d, 24px 22px 56px #5fe69d, -24px 22px 56px #4fb4ff, 0 18px 44px rgba(0, 0, 0, 0.45); }
+.reveal-foot { position: relative; z-index: 2; width: min(320px, 80vw); min-height: 64px; color: var(--ink); }
+.is-shown > .reveal-foot { animation: rise 0.4s 0.75s both; }
+
+/* a good one: light from behind, sparks, a sweep over the card */
+.reveal-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 190vmax;
+  height: 190vmax;
+  margin: -95vmax 0 0 -95vmax;
+  background: repeating-conic-gradient(var(--ray) 0 8deg, transparent 8deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 46%);
+  mask: radial-gradient(circle, #000 0, transparent 46%);
+  animation: rays 26s linear infinite, fade-in 0.5s both;
+}
+.is-good > .reveal-spot::before {
+  content: "";
+  position: absolute;
+  width: calc(var(--card) * 1.9);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--halo), transparent 66%);
+  animation: burst 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.is-good > .reveal-spot .reveal-swing { animation: card-win 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.is-good .reveal-card .pcard-shine { animation: sheen 1.1s ease-out 0.25s both; }
+/* ...in the colours of its level, and more of it with every star */
+.ray-0 { --ray: rgba(230, 210, 170, 0.1); --halo: rgba(240, 225, 190, 0.5); }
+.ray-2 { --ray: rgba(170, 210, 245, 0.22); --halo: rgba(215, 236, 255, 0.9); }
+.ray-4 { --ray: rgba(80, 190, 255, 0.34); --halo: rgba(170, 232, 255, 1); }
+:is(.ray-2, .ray-4) .spark { background: #c9f1ff; }
+.ray-6 > .reveal-rays { background: repeating-conic-gradient(rgba(255, 95, 109, 0.5) 0 9deg, rgba(255, 195, 113, 0.5) 9deg 18deg, rgba(249, 248, 113, 0.45) 18deg 27deg, rgba(110, 231, 168, 0.45) 27deg 36deg, rgba(85, 199, 255, 0.5) 36deg 45deg, rgba(167, 139, 250, 0.55) 45deg 54deg, rgba(255, 110, 199, 0.5) 54deg 63deg, transparent 63deg 72deg); animation-duration: 18s, 0.5s; }
+.ray-6 { --halo: #fff; }
+.ray-6 .spark { background: hsl(calc(var(--i) * 37deg) 100% 75%); }
+/* its stars light up one by one */
+.is-shown .pcard-star { animation: star-in 0.46s cubic-bezier(0.2, 2, 0.4, 1) calc(0.42s + var(--i, 0) * 0.15s) both; }
+.spark {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  background: #ffe9a0;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: spark 0.95s cubic-bezier(0.15, 0.8, 0.3, 1) both;
+}
+/* a loophole: pfft. A puff of smoke, the card loses its nail and hangs crooked */
+.is-funny > .reveal-spot .reveal-swing { animation: card-slip 1.9s cubic-bezier(0.35, 0, 0.3, 1) both; transform-origin: 12% 3%; }
+.puff {
+  position: absolute;
+  z-index: 2;
+  width: 110px;
+  height: 92px;
+  border-radius: 50%;
+  background: #f4eee4;
+  box-shadow: 34px 14px 0 -10px #f4eee4, -32px 12px 0 -14px #f4eee4, 4px -26px 0 -16px #f4eee4;
+  animation: puff 0.95s ease-out both;
+}
+.reveal-oops {
+  position: absolute;
+  z-index: 3;
+  left: calc(50% + var(--card) * 0.5);
+  top: -4%;
+  padding: 8px 20px 9px;
+  border-radius: 26px 26px 26px 4px;
+  white-space: nowrap;
+  background: #fff;
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.2;
+  rotate: 8deg;
+  animation: pop-in 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) 0.95s both;
+}
+
+@keyframes card-drop { 0% { opacity: 0; transform: translateY(-60vh) rotate(-14deg); } 70% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes card-shiver { 0%, 62%, 100% { rotate: 0deg; } 68% { rotate: -3deg; } 74% { rotate: 3deg; } 80% { rotate: -2.4deg; } 86% { rotate: 1.6deg; } }
+@keyframes card-win { 0% { transform: scale(1); } 35% { transform: scale(1.16); } 100% { transform: scale(1); } }
+@keyframes card-slip {
+  0% { transform: scale(1); }
+  8% { transform: scale(1.12, 0.82); }
+  16% { transform: scale(0.92, 1.08); }
+  24%, 40% { transform: none; }
+  54% { transform: rotate(27deg); }
+  66% { transform: rotate(4deg); }
+  77% { transform: rotate(18deg); }
+  88% { transform: translateY(-16px) rotate(6deg); }
+  100% { transform: translateY(-20px) rotate(8deg); }
+}
+@keyframes star-in { from { opacity: 0; scale: 2.6; rotate: -70deg; } 60% { opacity: 1; } to { opacity: 1; scale: 1; rotate: 0deg; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: none; } }
+@keyframes rays { to { transform: rotate(360deg); } }
+@keyframes burst { 0% { opacity: 0; transform: scale(0.2); } 30% { opacity: 1; } 100% { opacity: 0.85; transform: scale(1); } }
+@keyframes sheen { from { background-position: 150% 0; } to { background-position: -60% 0; } }
+@keyframes spark { 0% { opacity: 0; transform: translate(0, 0) scale(0.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1) rotate(120deg); } }
+@keyframes puff { 0% { opacity: 0; transform: translate(0, 0) scale(0.3); } 25% { opacity: 0.95; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.35); } }
+
+/* ── the hand under the sim ─────────────────────────────────────────── */
+.deck {
+  position: relative;
+  z-index: 3; /* a raised card stands in front of the sim */
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: 100px;
+  padding: 0 4px 0 6px;
+}
+.deck-title { flex: none; align-self: center; display: flex; flex-direction: column; font-size: 16px; line-height: 1.35; color: var(--ink-soft); }
+.deck-title strong { font-size: 18px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+.deck-title span { font-weight: 800; font-variant-numeric: tabular-nums; }
+.deck-hand { position: relative; flex: 1; min-width: 0; height: 100%; cursor: pointer; }
+.deck-slot {
+  position: absolute;
+  left: 0;
+  bottom: 5px;
+  width: 164px;
+  margin-left: -82px;
+  transform: translate(var(--x), calc(var(--near) * -3px)) scale(var(--small));
+  transform-origin: 50% 100%;
+  transition: transform 0.24s cubic-bezier(0.22, 0.9, 0.26, 1);
+  will-change: transform;
+}
+.deck-slot.is-live { transform: translate(var(--x), calc(-7px - var(--near) * 2px)) scale(var(--small)); }
+/* raised: out of the row and above it, full size. The row stays as it is */
+.deck-slot.is-up { transform: translate(var(--x), calc(-18px - var(--row))) scale(1.08); transition: transform 0.34s cubic-bezier(0.2, 1.2, 0.35, 1); }
+.deck-card { position: relative; display: block !important; width: 164px; padding: 0; border-radius: 16px; }
+.deck-slot.is-up .deck-card::after { content: ""; position: absolute; inset: 100% 0 auto; height: 24px; } /* the pointer can cross over to it */
+.deck-card .pcard { box-shadow: 0 0 0 4px #fff, 0 12px 26px rgba(60, 35, 5, 0.28); transition: box-shadow 0.2s; }
+.deck-slot.is-up .pcard { box-shadow: 0 0 0 3px #fff, 0 0 calc(var(--aura) * 0.8) 3px var(--glow), 0 24px 50px rgba(15, 8, 0, 0.5); }
+.deck-slot.is-up .pcard.lv-6 { box-shadow: 0 0 0 3px #fff, -14px -12px 40px #ff6ec7, 14px -12px 40px #ffc04d, 16px 14px 40px #5fe69d, -16px 14px 40px #4fb4ff; }
+.deck-slot.is-live .pcard { box-shadow: 0 0 0 10px var(--orange); }
+.deck-slot.is-up.is-live .pcard { box-shadow: 0 0 0 5px var(--orange), 0 24px 50px rgba(15, 8, 0, 0.5); }
+.deck-slot.is-locked:not(.is-up) .pcard { box-shadow: none; opacity: 0.5; }
+.deck-slot.is-locked.is-up .pcard { animation: lock-shiver 1.6s ease-in-out 0.25s infinite; }
+/* at rest a card is too small to read: the duck and the stars have it to themselves */
+.deck-slot:not(.is-up) :is(.pcard-name, .pcard-skill, .pcard-gems) { display: none; }
+.deck-slot:not(.is-up) .pcard-in { inset: 0.85em; padding: 0; overflow: hidden; }
+.deck-slot:not(.is-up) .pcard-art { padding: 0.5em 0.3em 2.9em; border-radius: 0; }
+.deck-slot:not(.is-up) .pcard-stars { position: absolute; left: 0; right: 0; bottom: 0; height: 2.8em; margin: 0; padding: 0; align-items: center; gap: 0; border-radius: 0; }
+.deck-slot:not(.is-up) .pcard-star { width: 2.1em; height: 2.1em; }
+.deck-slot:not(.is-up) .pcard-star:nth-child(n + 2) { margin-left: -0.55em; }
+.deck-slot:not(.is-up) .pcard-lock { width: 6em; height: 6em; }
+.deck-slot:not(.is-up) .pcard-lock svg { width: 4em; height: 4em; }
+.deck-hole { /* where the raised card came from */
+  position: absolute;
+  left: 0;
+  bottom: 5px;
+  height: var(--row);
+  transform: translateX(calc(var(--x) - 50%));
+  border: 2.5px dashed #d9c39b;
+  border-radius: 8px;
+  opacity: 0;
+}
+.deck-hole.is-on { opacity: 1; }
+.deck-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 11px);
+  translate: -50% 0;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: rise 0.2s 0.1s both;
+}
+.deck-tip.is-go { background: var(--orange); color: var(--ink); }
+.is-locked .deck-tip { background: #ffd75e; color: var(--ink); }
+/* a played card has landed on the stage */
+.simcard-flash { position: absolute; left: 50%; top: 46%; width: 260px; height: 260px; margin: -130px; border: 12px solid #ffd75e; border-radius: 50%; opacity: 0; pointer-events: none; animation: stage-ring 0.65s ease-out 0.4s; }
+@keyframes stage-ring { from { opacity: 0.95; transform: scale(0.1); } to { opacity: 0; transform: scale(1.7); } }
+@keyframes lock-shiver { 0%, 64%, 100% { rotate: 0deg; } 70% { rotate: -2.5deg; } 76% { rotate: 2.5deg; } 82% { rotate: -2deg; } 88% { rotate: 1.2deg; } }
+@media (max-height: 719px) { .deck { height: 90px; } }
+
+/* ── ducks without their background, on cards and in the training scenes ─ */
+.duck { display: flex; justify-content: center; align-items: flex-end; width: 100%; height: 100%; transform-origin: 50% 92%; }
+.duck img { display: block; max-width: 124%; max-height: 100%; width: auto; height: auto; min-width: 0; object-fit: contain; object-position: 50% 100%; }
+.duck .imgslot { border-radius: 16px; }
+/* ── the moves: each duck does its thing ────────────────────────────── */
+.act-s0 { animation: act-flail 0.5s ease-in-out infinite; }
+.act-s1, .act-s2, .act-s3 { animation: act-walk 0.72s ease-in-out infinite; }
+.act-sprint { animation: act-dash 0.46s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+.act-spinner { animation: act-spin 0.62s linear infinite; }
+.act-lying { animation: act-doze 2.2s ease-in-out infinite; }
+.act-stomp { animation: act-walk 0.26s ease-in-out infinite; }
+.act-squat { animation: act-paddle 0.4s ease-in-out infinite; }
+.act-shock { animation: act-shake 0.13s linear infinite; }
+.act-partial { animation: act-circle 1.3s linear infinite; }
+.act-lazy { animation: act-doze 3s ease-in-out infinite; }
+/* wood: does not move. That is the joke. */
+@keyframes act-flail { 0%, 100% { transform: rotate(-9deg) translateX(-3px); } 30% { transform: rotate(7deg) translateY(-5px); } 60% { transform: rotate(-4deg) translateX(4px); } 80% { transform: rotate(11deg); } }
+@keyframes act-walk { 0%, 100% { transform: translateY(0) rotate(-2.5deg); } 25% { transform: translateY(-5px); } 50% { transform: translateY(0) rotate(2.5deg); } 75% { transform: translateY(-5px); } }
+@keyframes act-dash { 0% { transform: translateX(-12px) skewX(-7deg); } 55% { transform: translateX(13px) skewX(-13deg); } 100% { transform: translateX(-12px) skewX(-7deg); } }
+@keyframes act-spin { 0% { transform: scaleX(1); } 25% { transform: scaleX(0.08); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(-0.08); } 100% { transform: scaleX(1); } }
+@keyframes act-doze { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03, 0.95); } }
+@keyframes act-paddle { 0%, 100% { transform: rotate(-3deg) translateY(2px); } 50% { transform: rotate(3deg) translateY(-2px); } }
+@keyframes act-shake { 0% { transform: translate(-2.5px, 1px) rotate(-2deg); } 25% { transform: translate(3px, -2px); } 50% { transform: translate(-3px, -1px) rotate(2deg); } 75% { transform: translate(2px, 2px); } 100% { transform: translate(-2.5px, 1px) rotate(-2deg); } }
+@keyframes act-circle { 0% { transform: translate(-7px, 0) scaleX(1); } 25% { transform: translate(0, -5px) scaleX(0.35); } 50% { transform: translate(7px, 0) scaleX(-1); } 75% { transform: translate(0, 4px) scaleX(-0.35); } 100% { transform: translate(-7px, 0) scaleX(1); } }
