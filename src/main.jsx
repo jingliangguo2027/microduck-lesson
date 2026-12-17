@@ -10,7 +10,6 @@ import { useGame } from "./store.js";
 //                   debug start
 //   ?sandbox=1      the original Microduck simulator, untouched (for A/B debugging)
 //   ?observe=1      every trained policy, to look at (internal tool)
-//   ?lab=1          prototypes of the lessons to come, to choose from (src/lab)
 //   ?soundboard=1   standalone audio A/B experiment page
 //
 // The map of the three stations and stations 1 and 2 (src/stages) are hidden
@@ -22,18 +21,16 @@ const params = new URLSearchParams(location.search);
 const entry = params.get("soundboard") === "1" ? "soundboard"
   : params.get("sandbox") === "1" ? "sandbox"
   : params.get("observe") === "1" ? "observe"
-  : params.has("lab") ? "lab"
   : STATIONS_ON && params.get("stage") !== "walk" && !params.has("s") ? "stages"
   : "lesson";
 
 // Latched BEFORE the game core boots: game.js reads it once at boot.
-const light = entry === "lesson" || entry === "observe" || entry === "lab" || entry === "stages";
+const light = entry === "lesson" || entry === "observe" || entry === "stages";
 if (light) useGame.setState({ lessonMode: true });
 
 const App = entry === "soundboard" ? lazy(() => import("./ui/Soundboard.jsx"))
   : entry === "sandbox" ? lazy(() => import("./App.jsx"))
   : entry === "observe" ? lazy(() => import("./lesson/observe/ObservePage.jsx"))
-  : entry === "lab" ? lazy(() => import("./lab/LabApp.jsx"))
   : entry === "stages" ? lazy(() => import("./stages/StagesApp.jsx"))
   : lazy(() => import("./lesson/LessonApp.jsx"));
 
